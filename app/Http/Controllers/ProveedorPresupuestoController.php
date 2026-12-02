@@ -13,6 +13,7 @@ use App\Support\PresupuestoAnexoArchivoResponse;
 use App\Support\PresupuestoAnexoImagenOptimizer;
 use App\Support\PresupuestoPdf;
 use App\Support\PresupuestoPdfDocumentConfig;
+use App\Support\PresupuestoRespuestaCliente;
 use App\Models\CarteraCliente;
 use App\Models\ConfigEmisorReceptorPresupuesto;
 use App\Models\Presupuesto;
@@ -404,6 +405,108 @@ class ProveedorPresupuestoController extends Controller
         return $this->success(new PresupuestoResource($presupuesto));
     }
 
+    /**
+     * Resuelve un presupuesto por token para emisor o receptor autenticado (sin exponer el enlace público).
+     */
+    public function showByToken(Proveedor $proveedor, string $token): JsonResponse
+    {
+        Presupuesto::actualizarVencidos();
+
+        $presupuesto = Presupuesto::query()
+            ->where('token_publico', $token)
+            ->with(array_merge(Presupuesto::eagerLodable(), ['estadoLogs.user']))
+            ->first();
+
+        if (! $presupuesto) {
+            return $this->error('Presupuesto no encontrado o enlace inválido.', null, 404);
+        }
+
+        if (! $this->presupuestoAccesiblePorProveedor($proveedor, $presupuesto)) {
+            return $this->error(
+                'Este presupuesto solo puede verse por usuarios de la empresa destinataria o emisora en GestionPlus.',
+                null,
+                403
+            );
+        }
+
+        $user = auth()->user();
+        if ($this->presupuestoEsEmisor($proveedor, $presupuesto)) {
+            $presupuesto->markRead($user);
+        } else {
+            $this->marcarNotificacionesPresupuestoRecibidoLeidas($user, (int) $presupuesto->id);
+        }
+
+        return $this->success(new PresupuestoResource($presupuesto));
+    }
+
+    /**
+     * Acepta el presupuesto como empresa receptora autenticada.
+     */
+    public function aceptar(Request $request, Proveedor $proveedor, Presupuesto $presupuesto): JsonResponse
+    {
+        if (! $this->presupuestoEsReceptor($proveedor, $presupuesto)) {
+            return $this->error(
+                'Solo la empresa destinataria puede aceptar este presupuesto en GestionPlus.',
+                null,
+                403
+            );
+        }
+
+        if ($presupuesto->estado !== Presupuesto::ESTADO_ENVIADO) {
+            return $this->error(
+                'Solo se puede aceptar un presupuesto que esté en estado enviado.',
+                ['estado_actual' => $presupuesto->estado],
+                422
+            );
+        }
+
+        $fresh = PresupuestoRespuestaCliente::aceptar($presupuesto, $request->user()?->id);
+        $this->marcarNotificacionesPresupuestoRecibidoLeidas($request->user(), (int) $presupuesto->id);
+
+        return $this->success(
+            new PresupuestoResource($fresh),
+            'Presupuesto aceptado correctamente.'
+        );
+    }
+
+    /**
+     * Rechaza el presupuesto como empresa receptora autenticada.
+     */
+    public function rechazar(Request $request, Proveedor $proveedor, Presupuesto $presupuesto): JsonResponse
+    {
+        if (! $this->presupuestoEsReceptor($proveedor, $presupuesto)) {
+            return $this->error(
+                'Solo la empresa destinataria puede rechazar este presupuesto en GestionPlus.',
+                null,
+                403
+            );
+        }
+
+        if ($presupuesto->estado !== Presupuesto::ESTADO_ENVIADO) {
+            return $this->error(
+                'Solo se puede rechazar un presupuesto que esté en estado enviado.',
+                ['estado_actual' => $presupuesto->estado],
+                422
+            );
+        }
+
+        $validated = $request->validate([
+            'motivo' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $fresh = PresupuestoRespuestaCliente::rechazar(
+            $presupuesto,
+            $validated['motivo'] ?? null,
+            $request->user()?->id
+        );
+        $this->marcarNotificacionesPresupuestoRecibidoLeidas($request->user(), (int) $presupuesto->id);
+
+        return $this->success(
+            new PresupuestoResource($fresh),
+            'Presupuesto rechazado.'
+        );
+    }
+
     public function update(UpdatePresupuestoRequest $request, Proveedor $proveedor, Presupuesto $presupuesto): JsonResponse
     {
         try {
@@ -618,18 +721,18 @@ class ProveedorPresupuestoController extends Controller
             }
 
             $presupuesto->load(Presupuesto::eagerLodable());
-            $presupuesto->asegurarTokenPublico();
+            if (! $presupuesto->dirigidoAProveedorPlataforma()) {
+                $presupuesto->asegurarTokenPublico();
+            }
 
             $incluirInvitacion = $validated['incluir_invitacion'] ?? false;
             // $this->despacharCorreoPresupuesto($presupuesto, $incluirInvitacion);
 
-            $appUrl = config('app.frontend_url', config('app.url'));
-            $enlacePublico = rtrim((string) $appUrl, '/') . '/public/presupuesto/' . $presupuesto->token_publico;
-
+            $enlaceVista = $presupuesto->urlVistaCliente();
             $nombreReceptor = $presupuesto->empresa_receptora_nombre ?? $presupuesto->empresa_receptora_empresa;
 
             Mail::to($validated['correo_destino'])->send(
-                new PresupuestoEnviadoMail($presupuesto, $enlacePublico, $nombreReceptor, $incluirInvitacion)
+                new PresupuestoEnviadoMail($presupuesto, $enlaceVista, $nombreReceptor, $incluirInvitacion)
             );
 
             $this->log('Presupuesto: correo al cliente enviado', ['presupuesto_id' => $presupuesto->id]);
@@ -707,7 +810,7 @@ class ProveedorPresupuestoController extends Controller
                 return $this->error('El usuario autenticado no tiene acceso a la empresa en GestionPlus.', null, 403);
             }
 
-            $presupuesto->load(['conceptos.componentes', 'anexos', 'anexosPdf']);
+            $presupuesto->load(['conceptos.componentes', 'cuadrillas', 'anexos', 'anexosPdf']);
 
             $mantenerCliente = $this->boolFromRequest($request, 'mantener_cliente', true);
             $mantenerAnexosImagen = $this->boolFromRequest($request, 'mantener_anexos_imagen', true);
@@ -747,6 +850,12 @@ class ProveedorPresupuestoController extends Controller
                     'obs_garantia_dias',
                     'config_mostrar_totales',
                     'config_mostrar_matriz_costos',
+                    'indirecto_oficina_porcentaje',
+                    'indirecto_campo_porcentaje',
+                    'indirecto_utilidad_porcentaje',
+                    'indirecto_financiamiento_porcentaje',
+                    'indirecto_cargos_porcentaje',
+                    'indirecto_otros_porcentaje',
                     'pdf_theme',
                     'ppto_config',
                     'incluir_leyenda_atentamente',
@@ -804,11 +913,49 @@ class ProveedorPresupuestoController extends Controller
                 $nuevo = Presupuesto::create($payload);
                 $nuevo->asegurarTokenPublico();
 
-                $conceptos = $presupuesto->conceptos->map(function (PresupuestoConcepto $c) {
+                $mapaCuadrillas = [];
+                foreach ($presupuesto->cuadrillas as $cuaOrigen) {
+                    $copia = $nuevo->cuadrillas()->create([
+                        'orden' => (int) $cuaOrigen->orden,
+                        'clave' => $cuaOrigen->clave,
+                        'nombre' => $cuaOrigen->nombre,
+                        'integrantes' => $cuaOrigen->integrantes,
+                        'unidad' => $cuaOrigen->unidad,
+                        'costo_unitario' => $cuaOrigen->costo_unitario,
+                    ]);
+                    $mapaCuadrillas[(int) $cuaOrigen->id] = (int) $copia->id;
+                }
+
+                $remapCuadrilla = static function (mixed $id) use ($mapaCuadrillas): ?int {
+                    $old = $id !== null && $id !== '' ? (int) $id : 0;
+                    if ($old <= 0) {
+                        return null;
+                    }
+
+                    return $mapaCuadrillas[$old] ?? null;
+                };
+                $remapAnidados = null;
+                $remapAnidados = static function (array $anidados) use (&$remapAnidados, $remapCuadrilla): array {
+                    return array_map(static function ($row) use (&$remapAnidados, $remapCuadrilla) {
+                        if (! is_array($row)) {
+                            return $row;
+                        }
+                        $row['presupuesto_cuadrilla_id'] = $remapCuadrilla($row['presupuesto_cuadrilla_id'] ?? null);
+                        if (is_array($row['componentes_anidados'] ?? null)) {
+                            $row['componentes_anidados'] = $remapAnidados($row['componentes_anidados']);
+                        }
+
+                        return $row;
+                    }, $anidados);
+                };
+
+                $conceptos = $presupuesto->conceptos->map(function (PresupuestoConcepto $c) use ($remapCuadrilla, $remapAnidados) {
                     $c->loadMissing('componentes');
                     $fila = [
                         'tipo' => $c->tipo ?? PresupuestoConcepto::TIPO_CONCEPTO,
+                        'clave' => $c->clave,
                         'tiene_matriz' => (bool) ($c->tiene_matriz ?? false),
+                        'mostrar_hoja_analisis' => (bool) ($c->mostrar_hoja_analisis ?? false),
                         'descripcion' => $c->descripcion,
                         'cantidad' => (float) $c->cantidad,
                         'unidad' => $c->unidad,
@@ -818,17 +965,24 @@ class ProveedorPresupuestoController extends Controller
                     ];
 
                     if ($c->tiene_matriz && $c->componentes->isNotEmpty()) {
-                        $fila['componentes'] = $c->componentes->map(static function ($comp) {
-                            return [
+                        $fila['componentes'] = $c->componentes->map(static function ($comp) use ($remapCuadrilla, $remapAnidados) {
+                            $anidados = is_array($comp->componentes_anidados) ? $comp->componentes_anidados : [];
+
+                            return array_merge([
                                 'orden' => (int) $comp->orden,
                                 'categoria' => $comp->categoria,
                                 'catalogo_concepto_id' => $comp->catalogo_concepto_id,
+                                'presupuesto_cuadrilla_id' => $remapCuadrilla($comp->presupuesto_cuadrilla_id),
                                 'clave_snapshot' => $comp->clave_snapshot,
                                 'descripcion' => $comp->descripcion,
                                 'unidad' => $comp->unidad,
                                 'cantidad' => (float) $comp->cantidad,
                                 'precio_unitario' => (float) $comp->precio_unitario,
-                            ];
+                                'calculo' => $comp->calculo ?? 'cantidad',
+                                'porcentaje' => $comp->porcentaje !== null ? (float) $comp->porcentaje : null,
+                                'es_compuesto_ref' => (bool) ($comp->es_compuesto_ref ?? false),
+                                'componentes_anidados' => $remapAnidados($anidados),
+                            ], is_array($comp->indirectos) ? $comp->indirectos : []);
                         })->values()->all();
                     }
 
@@ -1187,6 +1341,15 @@ class ProveedorPresupuestoController extends Controller
     private function presupuestoEsEmisor(Proveedor $proveedor, Presupuesto $presupuesto): bool
     {
         return (int) $presupuesto->proveedor_id === (int) $proveedor->id;
+    }
+
+    /**
+     * Empresa destinataria registrada en plataforma (proveedor_receptor_id).
+     */
+    private function presupuestoEsReceptor(Proveedor $proveedor, Presupuesto $presupuesto): bool
+    {
+        return (int) ($presupuesto->proveedor_receptor_id ?? 0) === (int) $proveedor->id
+            && (int) $proveedor->id > 0;
     }
 
     /**
@@ -1684,10 +1847,19 @@ class ProveedorPresupuestoController extends Controller
                     || (is_array($componentes) && count($componentes) > 0)
                 );
 
-            $concepto = new PresupuestoConcepto([
+            $mostrarHojaAnalisis = $tieneMatriz
+                && filter_var($conceptoData['mostrar_hoja_analisis'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+            $concepto = new PresupuestoConcepto(array_merge([
                 'numero' => $index + 1,
+                'clave' => $this->matrizCalculo->clavePartida(
+                    $conceptoData['clave'] ?? null,
+                    $index + 1,
+                    $tipo === PresupuestoConcepto::TIPO_PARRAFO,
+                ),
                 'tipo' => $tipo,
                 'tiene_matriz' => $tieneMatriz,
+                'mostrar_hoja_analisis' => $mostrarHojaAnalisis,
                 'descripcion' => $conceptoData['descripcion'],
                 'cantidad' => $conceptoData['cantidad'],
                 'unidad' => $conceptoData['unidad'],
@@ -1695,7 +1867,7 @@ class ProveedorPresupuestoController extends Controller
                 'imagen_path' => $imagenPath,
                 'proveedor_nombre' => $proveedorNombre !== '' ? $proveedorNombre : null,
                 'proveedor_logo_url' => $proveedorLogo !== '' ? $proveedorLogo : null,
-            ]);
+            ], $this->matrizCalculo->columnasIndirectosPropios($conceptoData)));
             $concepto->calcularImporte();
             $presupuesto->conceptos()->save($concepto);
 
@@ -1703,7 +1875,16 @@ class ProveedorPresupuestoController extends Controller
                 $this->matrizCalculo->sincronizarComponentesLinea(
                     $concepto,
                     is_array($componentes) ? $componentes : [],
-                    $proveedorId
+                    $proveedorId,
+                    $this->matrizCalculo->resolverPorcentajesLinea($conceptoData, $presupuesto),
+                    $this->matrizCalculo->normalizarPorcentajesIndirectos([
+                        'indirecto_oficina_porcentaje' => $presupuesto->indirecto_oficina_porcentaje,
+                        'indirecto_campo_porcentaje' => $presupuesto->indirecto_campo_porcentaje,
+                        'indirecto_utilidad_porcentaje' => $presupuesto->indirecto_utilidad_porcentaje,
+                        'indirecto_financiamiento_porcentaje' => $presupuesto->indirecto_financiamiento_porcentaje,
+                        'indirecto_cargos_porcentaje' => $presupuesto->indirecto_cargos_porcentaje,
+                        'indirecto_otros_porcentaje' => $presupuesto->indirecto_otros_porcentaje,
+                    ])
                 );
             }
         }
@@ -2089,14 +2270,10 @@ class ProveedorPresupuestoController extends Controller
      */
     private function generarQrCodeParaPresupuesto(Presupuesto $presupuesto): ?string
     {
-        $presupuesto->asegurarTokenPublico();
-        $token = $presupuesto->token_publico;
-        if (! $token) {
+        $urlWeb = $presupuesto->urlVistaCliente();
+        if ($urlWeb === '') {
             return null;
         }
-
-        $appUrl = config('app.frontend_url', config('app.url'));
-        $urlWeb = rtrim((string) $appUrl, '/') . '/public/presupuesto/' . $token;
 
         try {
             $renderer = new GDLibRenderer(200);
@@ -2239,12 +2416,33 @@ class ProveedorPresupuestoController extends Controller
             'conceptos' => $presupuesto->conceptos->map(static function ($concepto) {
                 $fila = [
                     'tipo' => $concepto->tipo ?? PresupuestoConcepto::TIPO_CONCEPTO,
+                    'clave' => $concepto->clave,
                     'tiene_matriz' => (bool) ($concepto->tiene_matriz ?? false),
+                    'mostrar_hoja_analisis' => (bool) ($concepto->mostrar_hoja_analisis ?? false),
                     'descripcion' => $concepto->descripcion,
                     'cantidad' => $concepto->cantidad,
                     'unidad' => $concepto->unidad,
                     'precio_unitario' => $concepto->precio_unitario,
                     'precio_total' => $concepto->precio_total,
+                    'indirectos_modo' => ($concepto->indirectos_modo ?? 'general') === 'propio' ? 'propio' : 'general',
+                    'indirecto_oficina_porcentaje' => $concepto->indirecto_oficina_porcentaje !== null
+                        ? (float) $concepto->indirecto_oficina_porcentaje
+                        : null,
+                    'indirecto_campo_porcentaje' => $concepto->indirecto_campo_porcentaje !== null
+                        ? (float) $concepto->indirecto_campo_porcentaje
+                        : null,
+                    'indirecto_financiamiento_porcentaje' => $concepto->indirecto_financiamiento_porcentaje !== null
+                        ? (float) $concepto->indirecto_financiamiento_porcentaje
+                        : null,
+                    'indirecto_utilidad_porcentaje' => $concepto->indirecto_utilidad_porcentaje !== null
+                        ? (float) $concepto->indirecto_utilidad_porcentaje
+                        : null,
+                    'indirecto_cargos_porcentaje' => $concepto->indirecto_cargos_porcentaje !== null
+                        ? (float) $concepto->indirecto_cargos_porcentaje
+                        : null,
+                    'indirecto_otros_porcentaje' => $concepto->indirecto_otros_porcentaje !== null
+                        ? (float) $concepto->indirecto_otros_porcentaje
+                        : null,
                     'proveedor_nombre' => $concepto->proveedor_nombre,
                     'proveedor_logo_url' => $concepto->proveedor_logo_url,
                     'componentes' => [],
@@ -2252,11 +2450,15 @@ class ProveedorPresupuestoController extends Controller
                 if ($concepto->tiene_matriz && $concepto->relationLoaded('componentes') && $concepto->componentes->isNotEmpty()) {
                     $fila['componentes'] = $concepto->componentes->map(static function ($comp) {
                         return [
+                            'categoria' => $comp->categoria,
+                            'clave_snapshot' => $comp->clave_snapshot,
                             'descripcion' => $comp->descripcion,
                             'unidad' => $comp->unidad,
                             'cantidad' => (float) $comp->cantidad,
                             'precio_unitario' => (float) $comp->precio_unitario,
                             'importe' => (float) ($comp->importe ?? ((float) $comp->cantidad * (float) $comp->precio_unitario)),
+                            'calculo' => $comp->calculo ?? 'cantidad',
+                            'porcentaje' => $comp->porcentaje !== null ? (float) $comp->porcentaje : null,
                         ];
                     })->values()->all();
                 }
@@ -2399,14 +2601,17 @@ class ProveedorPresupuestoController extends Controller
 
     private function despacharCorreoPresupuesto(Presupuesto $presupuesto, bool $incluirInvitacion = false): void
     {
-        $appUrl = config('app.frontend_url', config('app.url'));
-        $enlacePublico = rtrim((string) $appUrl, '/') . '/public/presupuesto/' . $presupuesto->token_publico;
+        if (! $presupuesto->dirigidoAProveedorPlataforma()) {
+            $presupuesto->asegurarTokenPublico();
+        }
+
+        $enlaceVista = $presupuesto->urlVistaCliente();
         $nombreReceptor = $presupuesto->empresa_receptora_nombre
             ?? $presupuesto->empresa_receptora_empresa
             ?? 'Cliente';
 
         Mail::to($presupuesto->empresa_receptora_correo)->send(
-            new PresupuestoEnviadoMail($presupuesto, $enlacePublico, $nombreReceptor, $incluirInvitacion)
+            new PresupuestoEnviadoMail($presupuesto, $enlaceVista, $nombreReceptor, $incluirInvitacion)
         );
     }
 

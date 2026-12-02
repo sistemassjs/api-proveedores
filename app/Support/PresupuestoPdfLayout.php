@@ -14,7 +14,12 @@ final class PresupuestoPdfLayout
      * @return array{
      *     salto_pagina_antes: bool,
      *     pagina_atentamente: int,
-     *     reserva_pie_html_mm: float
+     *     reserva_pie_html_mm: float,
+     *     firma_en_flujo: bool,
+     *     altura_util_mm?: float,
+     *     altura_atentamente_mm?: float,
+     *     altura_terminos_mm?: float,
+     *     resto_antes_terminos_mm?: float
      * }
      */
     public static function calcularCierreAtentamente(array $payload, PresupuestoPdfDocumentConfig $pdf): array
@@ -23,33 +28,48 @@ final class PresupuestoPdfLayout
             'salto_pagina_antes' => false,
             'pagina_atentamente' => 0,
             'reserva_pie_html_mm' => 0.0,
+            'firma_en_flujo' => false,
         ];
 
         if (! PresupuestoPdf::debeMostrarBloqueAtentamenteDesdePayload($payload)) {
             return $vacio;
         }
 
-        $medidas = $pdf->medidasSimulacionPaginaMm();
-        $alturaUtil = $medidas['altura_util_mm'];
-        $gapPie = $medidas['gap_atentamente_footer_mm'];
-
-        $alturaAtentamente = self::estimarAlturaBloqueAtentamenteMm($payload, $medidas);
-        $reservaPieMm = $alturaAtentamente + $gapPie + 2.0;
+        $alturaAtentamente = self::alturaAtentamentePintadaMm($payload, $pdf);
+        // Capacidad = área HTML útil de DomPDF (caja @page − paddings del body).
+        // La firma se pinta en el padding inferior; el HTML no entra ahí.
+        $alturaUtil = $pdf->alturaUtilContenidoHtmlMm();
+        $alturaTerminos = self::alturaTotalTerminosMm($payload, $pdf->layoutVariantKey());
 
         $variant = $pdf->layoutVariantKey();
         $flujo = self::simularFlujoHastaFinTerminos($payload, $pdf, $variant, $alturaUtil);
         $pageFin = max(1, (int) $flujo['page']);
         $yFin = (float) $flujo['y'];
-        $capFin = self::capacidadPaginaMm($pageFin, $alturaUtil, $pdf);
-        $salto = ($yFin + $reservaPieMm + $pdf->margenSeguridadAtentamenteMm()) > $capFin;
-        $paginaAtentamente = $salto ? $pageFin + 1 : $pageFin;
+        $pageAntes = max(1, (int) ($flujo['page_antes_terminos'] ?? $pageFin));
+        $yAntes = (float) ($flujo['y_antes_terminos'] ?? $yFin);
+        $restoEnPaginaAntes = max(0.0, $alturaUtil - $yAntes);
 
-        // Con page_script el Atte se pinta en el pie; si no cabe, saltar hoja.
-        // La página final real se recalcula en el script con PAGE_COUNT - anexos.
+        // Solo forzar hoja nueva si los términos no caben enteros en el resto
+        // real de la página actual (evita dejar hueco bajo totales).
+        $terminosNoCabenEnResto = $pageAntes === $pageFin
+            && $alturaTerminos > 0.05
+            && $alturaTerminos > ($restoEnPaginaAntes + 0.8);
+        $terminosYaPartidos = $pageFin > $pageAntes;
+        $salto = $terminosYaPartidos || $terminosNoCabenEnResto;
+        $paginaAtentamente = $salto ? $pageAntes + 1 : $pageFin;
+        $reservaPieMm = 0.0;
+
+        // La firma la pinta el page_script al pie de la última hoja del presupuesto.
         return [
             'salto_pagina_antes' => $salto,
             'pagina_atentamente' => $paginaAtentamente,
             'reserva_pie_html_mm' => $salto ? 0.0 : round($reservaPieMm, 2),
+            'firma_en_flujo' => false,
+            // Diagnóstico interno (no usado por Blade hoy).
+            'altura_util_mm' => round($alturaUtil, 2),
+            'altura_atentamente_mm' => round($alturaAtentamente, 2),
+            'altura_terminos_mm' => round($alturaTerminos, 2),
+            'resto_antes_terminos_mm' => round($restoEnPaginaAntes, 2),
         ];
     }
 
@@ -58,7 +78,7 @@ final class PresupuestoPdfLayout
      * y términos ítem a ítem (sin partir cada enunciado).
      *
      * @param  array<string, mixed>  $payload
-     * @return array{page: int, y: float, altura_total: float}
+     * @return array{page: int, y: float, altura_total: float, page_antes_terminos: int, y_antes_terminos: float}
      */
     private static function simularFlujoHastaFinTerminos(
         array $payload,
@@ -125,12 +145,13 @@ final class PresupuestoPdfLayout
         $consumir((float) ($secciones['encabezado'] ?? 0));
         $consumir((float) ($secciones['receptor'] ?? 0));
         if (($secciones['descripcion_general'] ?? 0) > 0) {
-            $consumir(3.0);
+            $consumir($variant === 'tailwind' ? 1.0 : 3.0);
             $consumir((float) $secciones['descripcion_general']);
         }
-        $consumir(4.0);
+        $consumir($variant === 'tailwind' ? 2.0 : 4.0);
         $consumir((float) ($secciones['titulo_presupuesto'] ?? 0));
-        $consumir(3.0);
+        // margin-bottom de la tabla (~6 mm tailwind) + aire previo.
+        $consumir($variant === 'tailwind' ? 6.0 : 3.0);
 
         $conceptos = $payload['conceptos'] ?? [];
         $lineaTabla = $pdf->lineaTablaMm();
@@ -142,18 +163,18 @@ final class PresupuestoPdfLayout
                 if (! is_array($concepto)) {
                     continue;
                 }
-                if (self::esConceptoParrafo($concepto)) {
-                    $consumirFilaTabla(PresupuestoParrafoPdf::alturaFilaDesdeConcepto($concepto));
-                } else {
-                    $consumirFilaTabla($lineaTabla);
-                }
+                $consumirFilaTabla(self::alturaFilaConceptoMm($concepto, $lineaTabla, $payload));
             }
         }
 
-        $consumir(3.0);
+        // after-table-space--compact ≈ 3 mm.
+        $consumir($variant === 'tailwind' ? 3.0 : 3.0);
         if (($payload['config_mostrar_totales'] ?? true) && ($secciones['totales'] ?? 0) > 0) {
             $consumir((float) $secciones['totales'], true);
         }
+
+        $pageAntesTerminos = $pageNum;
+        $yAntesTerminos = $y;
 
         foreach (self::fragmentosVerticalesTerminosMm($payload, $variant) as $fragmento) {
             $consumir($fragmento['altura_mm'], $fragmento['evitar_corte']);
@@ -163,6 +184,8 @@ final class PresupuestoPdfLayout
             'page' => $pageNum,
             'y' => $y,
             'altura_total' => $alturaTotal,
+            'page_antes_terminos' => $pageAntesTerminos,
+            'y_antes_terminos' => $yAntesTerminos,
         ];
     }
 
@@ -177,7 +200,8 @@ final class PresupuestoPdfLayout
         $terminos = $payload['terminos_enunciados'] ?? [];
         $validaciones = $payload['validaciones_enunciados'] ?? [];
         $observaciones = $payload['observaciones_enunciados'] ?? [];
-        $lineaTermino = 4.2;
+        // Tipografía real ~6.2pt con line-height compacto.
+        $lineaTermino = 3.4;
         $fragmentos = [];
 
         $hayAlguno = count($terminos) > 0 || count($validaciones) > 0 || count($observaciones) > 0;
@@ -185,41 +209,50 @@ final class PresupuestoPdfLayout
             return $fragmentos;
         }
 
-        $fragmentos[] = ['altura_mm' => 4.0, 'evitar_corte' => true];
+        $fragmentos[] = ['altura_mm' => $variant === 'tailwind' ? 2.0 : 3.0, 'evitar_corte' => false];
 
         if (count($terminos) > 0) {
-            $fragmentos[] = ['altura_mm' => 6.5, 'evitar_corte' => true];
+            $fragmentos[] = ['altura_mm' => 4.5, 'evitar_corte' => true];
             foreach ($terminos as $texto) {
                 $fragmentos[] = [
-                    'altura_mm' => self::alturaTextoMm((string) $texto, 95, $lineaTermino) + 0.6,
+                    'altura_mm' => self::alturaTextoMm((string) $texto, 100, $lineaTermino) + 0.4,
                     'evitar_corte' => true,
                 ];
             }
         }
         if (count($validaciones) > 0) {
-            $fragmentos[] = ['altura_mm' => 5.0, 'evitar_corte' => true];
+            $fragmentos[] = ['altura_mm' => 4.0, 'evitar_corte' => true];
             foreach ($validaciones as $item) {
                 $fragmentos[] = [
-                    'altura_mm' => self::alturaTextoMm((string) $item, 95, $lineaTermino) + 0.6,
+                    'altura_mm' => self::alturaTextoMm((string) $item, 100, $lineaTermino) + 0.4,
                     'evitar_corte' => true,
                 ];
             }
         }
         if (count($observaciones) > 0) {
-            $fragmentos[] = ['altura_mm' => 5.0, 'evitar_corte' => true];
+            $fragmentos[] = ['altura_mm' => 4.0, 'evitar_corte' => true];
             foreach ($observaciones as $obs) {
                 $fragmentos[] = [
-                    'altura_mm' => self::alturaTextoMm((string) $obs, 95, $lineaTermino) + 0.6,
+                    'altura_mm' => self::alturaTextoMm((string) $obs, 100, $lineaTermino) + 0.4,
                     'evitar_corte' => true,
                 ];
             }
         }
 
-        if ($variant === 'tailwind' && count($fragmentos) > 1) {
-            $fragmentos[0]['altura_mm'] = 3.0;
+        return $fragmentos;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private static function alturaTotalTerminosMm(array $payload, string $variant): float
+    {
+        $total = 0.0;
+        foreach (self::fragmentosVerticalesTerminosMm($payload, $variant) as $fragmento) {
+            $total += (float) ($fragmento['altura_mm'] ?? 0);
         }
 
-        return $fragmentos;
+        return $total;
     }
 
     private static function capacidadPaginaMm(int $pageNum, float $alturaUtil, PresupuestoPdfDocumentConfig $pdf): float
@@ -233,6 +266,72 @@ final class PresupuestoPdfLayout
     private static function esConceptoParrafo(array $concepto): bool
     {
         return PresupuestoParrafoPdf::esLineaParrafo($concepto);
+    }
+
+    /**
+     * Alto de una fila de concepto, con imagen (23 mm) y desglose de matriz si el PDF lo muestra.
+     *
+     * @param  array<string, mixed>  $concepto
+     * @param  array<string, mixed>  $payload
+     */
+    private static function alturaFilaConceptoMm(array $concepto, float $lineaTabla, array $payload): float
+    {
+        if (self::esConceptoParrafo($concepto)) {
+            return PresupuestoParrafoPdf::alturaFilaDesdeConcepto($concepto);
+        }
+
+        $altura = $lineaTabla;
+        $imagen = $concepto['imagen_base64'] ?? '';
+        // CSS real: tr.linea-con-imagen { height: 18mm }
+        if (is_string($imagen) && $imagen !== '') {
+            $altura = max($altura, 18.0);
+        }
+
+        $mostrarMatriz = (bool) ($payload['config_mostrar_matriz_costos'] ?? false);
+        $componentes = is_array($concepto['componentes'] ?? null) ? $concepto['componentes'] : [];
+        if ($mostrarMatriz && ($concepto['tiene_matriz'] ?? false) && $componentes !== []) {
+            foreach ($componentes as $comp) {
+                if (! is_array($comp)) {
+                    continue;
+                }
+                $unidad = mb_strtolower(trim((string) ($comp['unidad'] ?? '')));
+                if ($unidad === 'párrafo' || $unidad === 'parrafo') {
+                    $altura += self::alturaTextoMm((string) ($comp['descripcion'] ?? ''), 90, 3.6) + 5.0;
+                } else {
+                    $altura += 9.0;
+                }
+            }
+        }
+
+        return $altura;
+    }
+
+    /**
+     * Alto del bloque que pinta el page_script, en mm (mismos interlineados en pt).
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private static function alturaAtentamentePintadaMm(array $payload, PresupuestoPdfDocumentConfig $pdf): float
+    {
+        $lineas = PresupuestoPdf::lineasAtentamentePieUltimaPaginaDesdePayload($payload);
+        if (count($lineas) === 0) {
+            return 0.0;
+        }
+
+        $estilos = PresupuestoPdf::estilosAtentamentePiePorRol(
+            $pdf->layoutVariantKey(),
+            $pdf->themeVariablesArray()
+        );
+        $pt = 6.0;
+        foreach ($lineas as $linea) {
+            $role = (string) ($linea['role'] ?? 'info');
+            $pt += (float) ($estilos[$role]['lh'] ?? 9.0);
+        }
+        if (count($lineas) > 1) {
+            $pt += $pdf->espacioTrasTituloAtentamenteMm() * 2.834645669;
+        }
+
+        return $pt / 2.834645669;
     }
 
     /**
@@ -259,47 +358,21 @@ final class PresupuestoPdfLayout
     public static function estimarSeccionesMm(array $payload, string $variant = 'default'): array
     {
         $conceptos = $payload['conceptos'] ?? [];
-        $terminos = $payload['terminos_enunciados'] ?? [];
-        $validaciones = $payload['validaciones_enunciados'] ?? [];
-        $observaciones = $payload['observaciones_enunciados'] ?? [];
 
         $lineaTabla = $variant === 'tailwind' ? 6.8 : 5.5;
-        $lineaTermino = 4.2;
 
         $tablaMm = 6.0;
         foreach ($conceptos as $concepto) {
             if (! is_array($concepto)) {
                 continue;
             }
-            if (self::esConceptoParrafo($concepto)) {
-                $tablaMm += PresupuestoParrafoPdf::alturaFilaDesdeConcepto($concepto);
-            } else {
-                $tablaMm += $lineaTabla;
-            }
+            $tablaMm += self::alturaFilaConceptoMm($concepto, $lineaTabla, $payload);
         }
         if (count($conceptos) === 0) {
             $tablaMm += 10.0;
         }
 
-        $terminosMm = 0.0;
-        if (count($terminos) > 0 || count($validaciones) > 0 || count($observaciones) > 0) {
-            $terminosMm += 4.0;
-        }
-        if (count($terminos) > 0) {
-            $terminosMm += 6.5;
-            foreach ($terminos as $texto) {
-                $terminosMm += self::alturaTextoMm((string) $texto, 95, $lineaTermino);
-            }
-        }
-        if (count($validaciones) > 0) {
-            $terminosMm += 5.0 + count($validaciones) * $lineaTermino;
-        }
-        if (count($observaciones) > 0) {
-            $terminosMm += 5.0;
-            foreach ($observaciones as $obs) {
-                $terminosMm += self::alturaTextoMm((string) $obs, 95, $lineaTermino);
-            }
-        }
+        $terminosMm = self::alturaTotalTerminosMm($payload, $variant);
 
         $receptorLineas = $payload['receptor_lineas'] ?? [];
         $receptorMm = 5.0 + max(1, count($receptorLineas)) * 4.2;
@@ -311,14 +384,26 @@ final class PresupuestoPdfLayout
 
         $totalesMm = 0.0;
         if ($payload['config_mostrar_totales'] ?? true) {
-            $totalesMm = 32.0;
+            $filasIndirectos = count(app(\App\Services\Presupuesto\PresupuestoMatrizCalculoService::class)
+                ->filasIndirectosDocumento($payload));
+            // Subtotal + total + importe con letra (~22 mm) + IVA/descuento opcionales.
+            $filasBase = 3; // subtotal, total, importe letra
+            if (! empty($payload['con_iva'])) {
+                $filasBase++;
+            }
+            $tieneDescuento = ((int) ($payload['porcentaje_descuento'] ?? 0) >= 1)
+                || ((float) ($payload['cantidad_descuento'] ?? 0) > 0);
+            if ($tieneDescuento) {
+                $filasBase++;
+            }
+            $totalesMm = 10.0 + ($filasBase * 5.2) + ($filasIndirectos * 5.0) + ($filasIndirectos > 0 ? 2.0 : 0.0);
         }
 
         return [
-            'encabezado' => $variant === 'tailwind' ? 36.0 : 38.0,
+            'encabezado' => $variant === 'tailwind' ? 34.0 : 36.0,
             'receptor' => $receptorMm,
             'descripcion_general' => $descripcionMm,
-            'titulo_presupuesto' => 11.0,
+            'titulo_presupuesto' => $variant === 'tailwind' ? 4.0 : 11.0,
             'tabla_conceptos' => $tablaMm,
             'totales' => $totalesMm,
             'terminos_y_observaciones' => $terminosMm,

@@ -99,8 +99,6 @@
         display: block;
         width: 100%;
         box-sizing: border-box;
-        page-break-inside: avoid;
-        page-break-after: avoid;
         margin: 0;
         padding: 0;
         min-height: 0;
@@ -162,6 +160,10 @@
 
     .terms-block--after-presupuesto .tw-terms {
         page-break-inside: auto;
+    }
+
+    .atentamente-en-flujo {
+        margin-top: 8mm;
     }
 
     .atentamente-plain {
@@ -445,8 +447,28 @@
         break-inside: avoid;
     }
 
+    .indirectos-documento {
+        margin-bottom: 2mm;
+    }
+
+    .tw-totals-table.indirectos-documento td:first-child {
+        width: 40%;
+    }
+
+    .tw-totals-table.indirectos-documento td.indirectos-pct {
+        width: 18%;
+        text-align: right;
+        color: var(--text-secondary);
+        background: var(--color-slate-50);
+        font-variant-numeric: tabular-nums;
+        padding-right: 1mm;
+    }
+
     .tw-page-break {
+        display: block;
+        height: 0;
         page-break-before: always;
+        break-before: page;
     }
 
     .tw-table thead {
@@ -469,13 +491,13 @@
         vertical-align: middle;
     }
 
-    .tw-table thead th:nth-child(2) {
+    .tw-table thead th:nth-child(3) {
         text-align: left;
         padding-left: 1.5mm;
     }
 
-    .tw-table thead th:nth-child(5),
-    .tw-table thead th:nth-child(6) {
+    .tw-table thead th:nth-child(6),
+    .tw-table thead th:nth-child(7) {
         text-align: right;
         padding-right: 1mm;
     }
@@ -499,26 +521,41 @@
         font-weight: 600;
     }
 
-    .tw-table tbody td:nth-child(2) {
+    .tw-table tbody td.concepto-num {
+        overflow: visible;
+        width: 5%;
+    }
+
+    .tw-table tbody td.concepto-clave {
+        width: 12%;
+        text-align: center;
+        font-size: 5.5pt;
+        font-weight: 600;
+        line-height: 1.15;
+        word-wrap: break-word;
+        color: var(--text-secondary);
+    }
+
+    .tw-table tbody td:nth-child(3) {
         text-align: left;
         color: #111827;
         padding-left: 1.2mm;
     }
 
-    .tw-table tbody td:nth-child(3),
-    .tw-table tbody td:nth-child(4) {
+    .tw-table tbody td:nth-child(4),
+    .tw-table tbody td:nth-child(5) {
         text-align: center;
         color: var(--text-secondary);
         text-transform: uppercase;
     }
 
-    .tw-table tbody td:nth-child(5),
-    .tw-table tbody td:nth-child(6) {
+    .tw-table tbody td:nth-child(6),
+    .tw-table tbody td:nth-child(7) {
         text-align: right;
         color: var(--text-primary);
     }
 
-    .tw-table tbody td:nth-child(6) {
+    .tw-table tbody td:nth-child(7) {
         font-weight: 600;
     }
 
@@ -542,6 +579,9 @@
         line-height: 1.45;
         white-space: normal;
         word-wrap: break-word;
+        overflow: visible;
+        height: auto;
+        text-transform: none;
         box-sizing: border-box;
         vertical-align: top;
         background: var(--paragraph-row-bg);
@@ -551,6 +591,12 @@
         text-align: center;
         color: var(--text-muted);
         font-weight: 600;
+    }
+
+    .tw-table tbody tr.tw-linea-parrafo td.concepto-clave {
+        text-align: center;
+        font-weight: 600;
+        width: 12%;
     }
 
     .tw-table tbody tr.tw-linea-parrafo td[colspan] {
@@ -577,7 +623,8 @@
         vertical-align: top;
     }
 
-    .tw-table tbody tr.concepto-matriz-desglose-tr > td.concepto-matriz-desglose-tr__num {
+    .tw-table tbody tr.concepto-matriz-desglose-tr > td.concepto-matriz-desglose-tr__num,
+    .tw-table tbody tr.concepto-matriz-desglose-tr > td.concepto-clave {
         border-right: 1px solid var(--border-default);
     }
 
@@ -615,6 +662,17 @@
         font-weight: 400 !important;
         color: #64748b !important;
         text-transform: none !important;
+    }
+
+    .concepto-matriz-desglose__parrafo {
+        text-align: left !important;
+        font-weight: 400 !important;
+        color: #334155 !important;
+        white-space: normal !important;
+        word-wrap: break-word;
+        line-height: 1.45 !important;
+        text-transform: none !important;
+        padding: 1.4mm 0.8mm !important;
     }
 
     .concepto-matriz-desglose__desc {
@@ -839,6 +897,93 @@
 
     .tw-anexos-page {
         width: 100%;
+    }
+
+    .tw-hoja-analisis {
+        width: 100%;
+        font-size: 8.5pt;
+        color: var(--text-body, #1e293b);
+    }
+
+    .tw-hoja-analisis__header {
+        margin-bottom: 2mm;
+        padding-bottom: 1.5mm;
+        border-bottom: 1.2px solid var(--border-strong, #334155);
+    }
+
+    .tw-hoja-analisis__title {
+        font-size: 11pt;
+        font-weight: 700;
+        margin: 0 0 1mm;
+        color: var(--text-heading, #0f172a);
+    }
+
+    .tw-hoja-analisis__meta {
+        font-size: 8pt;
+        color: var(--text-muted, #475569);
+    }
+
+    .tw-hoja-analisis__desc {
+        margin: 0 0 3mm;
+        font-size: 8pt;
+        line-height: 1.35;
+    }
+
+    .tw-hoja-analisis__table,
+    .tw-hoja-analisis__totales {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 3mm;
+        table-layout: fixed;
+    }
+
+    .tw-hoja-analisis__table th,
+    .tw-hoja-analisis__table td,
+    .tw-hoja-analisis__totales td {
+        padding: 1.1mm 1.2mm;
+        border-bottom: 0.4px solid var(--border-default, #e2e8f0);
+        vertical-align: top;
+    }
+
+    .tw-hoja-analisis__group {
+        text-align: left;
+        background: var(--surface-muted, #f1f5f9);
+        font-weight: 700;
+        font-size: 8pt;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .tw-hoja-analisis__table .col-clave { width: 14%; }
+    .tw-hoja-analisis__table .col-desc { width: 38%; }
+    .tw-hoja-analisis__table .col-cant { width: 12%; text-align: right; }
+    .tw-hoja-analisis__table .col-unidad { width: 10%; text-align: center; }
+    .tw-hoja-analisis__table .col-money,
+    .tw-hoja-analisis__totales .col-money {
+        width: 13%;
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .tw-hoja-analisis__subtotal td {
+        font-weight: 700;
+        background: var(--surface-soft, #f8fafc);
+    }
+
+    .tw-hoja-analisis__totales td:first-child {
+        text-align: right;
+        padding-right: 4mm;
+    }
+
+    .tw-hoja-analisis__totales .pct {
+        color: var(--text-muted, #64748b);
+        font-size: 7.5pt;
+    }
+
+    .tw-hoja-analisis__pu td,
+    .tw-hoja-analisis__total td {
+        font-weight: 700;
+        border-top: 1px solid var(--border-strong, #94a3b8);
     }
 
     .tw-anexos-header {
@@ -1249,7 +1394,7 @@
                         @endforeach
                     @else
                         <tr>
-                            <td colspan="6" class="tw-no-rows">No hay conceptos registrados</td>
+                            <td colspan="7" class="tw-no-rows">No hay conceptos registrados</td>
                         </tr>
                     @endif
                 </tbody>    
@@ -1283,6 +1428,11 @@
                     $monedaPrefijo = $monedaCodigo === 'EUR' ? '€' : '$';
                 @endphp
                 <div class="tw-totals-inner">
+                    @include('presupuestos.partials.presupuesto-pdf-indirectos', [
+                        'presupuesto' => $presupuesto,
+                        'variant' => 'tailwind',
+                        'monedaPrefijo' => $monedaPrefijo,
+                    ])
                     <table class="tw-totals-table">
                         <tr>
                             <td>Subtotal</td>
@@ -1321,7 +1471,10 @@
             @endif
 
             @if ($tieneBloqueTerminos || $mostrarAtentamente)
-                <div class="presupuesto-cierre-terminos-atentamente">
+                <div
+                    class="presupuesto-cierre-terminos-atentamente"
+                    @if ($mostrarAtentamente && ($cierreAtentamente['salto_pagina_antes'] ?? false)) style="page-break-before: always; page-break-inside: avoid;" @endif
+                >
             @if ($tieneBloqueTerminos)
                 <div class="terms-block terms-block--after-presupuesto">
                     @include('presupuestos.partials.presupuesto-pdf-terminos', [
@@ -1333,9 +1486,15 @@
                 </div>
             @endif
 
-            @if ($mostrarAtentamente && ($cierreAtentamente['salto_pagina_antes'] ?? false))
-                <div class="tw-page-break"></div>
+            @if ($mostrarAtentamente && ($cierreAtentamente['firma_en_flujo'] ?? false))
+                <div class="atentamente-en-flujo">
+                    @include('presupuestos.partials.presupuesto-pdf-atentamente', [
+                        'presupuesto' => $presupuesto,
+                        'variant' => 'tailwind',
+                    ])
+                </div>
             @endif
+
             @if ($mostrarAtentamente && (float) ($cierreAtentamente['reserva_pie_html_mm'] ?? 0) > 0)
                 <div
                     class="presupuesto-reserva-atentamente-pie"
@@ -1364,6 +1523,7 @@
         'presupuesto' => $presupuesto,
         'paginaAtentamente' => (int) ($cierreAtentamente['pagina_atentamente'] ?? 0),
         'paginasTrasSeccionPresupuesto' => $paginasTrasSeccionPresupuesto,
+        'firmaEnFlujo' => (bool) ($cierreAtentamente['firma_en_flujo'] ?? false),
     ])
 </body>
 

@@ -367,11 +367,17 @@ class ProveedorPresupuestoPlantillaController extends Controller
                     || (is_array($componentes) && count($componentes) > 0)
                 );
 
-            $concepto = PresupuestoPlantillaConcepto::create([
+            $numeroFila = $numero++;
+            $mostrarHojaAnalisis = $tieneMatriz
+                && filter_var($fila['mostrar_hoja_analisis'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+            $concepto = PresupuestoPlantillaConcepto::create(array_merge([
                 'presupuesto_plantilla_id' => $plantilla->id,
-                'numero' => $numero++,
+                'numero' => $numeroFila,
+                'clave' => $this->matrizCalculo->clavePartida($fila['clave'] ?? null, $numeroFila, $esParrafo),
                 'tipo' => $tipo,
                 'tiene_matriz' => $tieneMatriz,
+                'mostrar_hoja_analisis' => $mostrarHojaAnalisis,
                 'descripcion' => (string) ($fila['descripcion'] ?? ''),
                 'cantidad' => $esParrafo ? 0 : (float) ($fila['cantidad'] ?? 1),
                 'unidad' => $esParrafo ? '' : (string) ($fila['unidad'] ?? 'pieza'),
@@ -379,7 +385,7 @@ class ProveedorPresupuestoPlantillaController extends Controller
                     ? 0
                     : (float) ($fila['precio_unitario'] ?? 0),
                 'imagen_path' => $imagenPath,
-            ]);
+            ], $this->matrizCalculo->columnasIndirectosPropios($fila)));
 
             if ($tieneMatriz) {
                 $this->matrizCalculo->sincronizarComponentesPlantillaLinea(

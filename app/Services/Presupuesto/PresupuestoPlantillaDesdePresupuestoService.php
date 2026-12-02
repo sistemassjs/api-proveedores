@@ -142,9 +142,11 @@ class PresupuestoPlantillaDesdePresupuestoService
                 );
             }
 
-            $concepto = PresupuestoPlantillaConcepto::create([
+            $numeroFila = $numero++;
+            $concepto = PresupuestoPlantillaConcepto::create(array_merge([
                 'presupuesto_plantilla_id' => $plantilla->id,
-                'numero' => $numero++,
+                'numero' => $numeroFila,
+                'clave' => $this->matrizCalculo->clavePartida($linea->clave, $numeroFila, $esParrafo),
                 'tipo' => $tipo,
                 'tiene_matriz' => $tieneMatriz,
                 'descripcion' => $linea->descripcion,
@@ -152,11 +154,19 @@ class PresupuestoPlantillaDesdePresupuestoService
                 'unidad' => $esParrafo ? '' : ($linea->unidad ?: 'pieza'),
                 'precio_unitario' => $esParrafo || $tieneMatriz ? 0 : (float) $linea->precio_unitario,
                 'imagen_path' => $imagenPath,
-            ]);
+            ], $this->matrizCalculo->columnasIndirectosPropios([
+                'indirectos_modo' => $linea->indirectos_modo,
+                'indirecto_oficina_porcentaje' => $linea->indirecto_oficina_porcentaje,
+                'indirecto_campo_porcentaje' => $linea->indirecto_campo_porcentaje,
+                'indirecto_utilidad_porcentaje' => $linea->indirecto_utilidad_porcentaje,
+                'indirecto_financiamiento_porcentaje' => $linea->indirecto_financiamiento_porcentaje,
+                'indirecto_cargos_porcentaje' => $linea->indirecto_cargos_porcentaje,
+                'indirecto_otros_porcentaje' => $linea->indirecto_otros_porcentaje,
+            ])));
 
             if ($tieneMatriz) {
                 $componentes = $linea->componentes->map(static function ($comp) {
-                    return [
+                    return array_merge([
                         'orden' => (int) $comp->orden,
                         'categoria' => $comp->categoria,
                         'catalogo_concepto_id' => $comp->catalogo_concepto_id,
@@ -165,7 +175,11 @@ class PresupuestoPlantillaDesdePresupuestoService
                         'unidad' => $comp->unidad,
                         'cantidad' => (float) $comp->cantidad,
                         'precio_unitario' => (float) $comp->precio_unitario,
-                    ];
+                        'calculo' => $comp->calculo ?? 'cantidad',
+                        'porcentaje' => $comp->porcentaje !== null ? (float) $comp->porcentaje : null,
+                        'es_compuesto_ref' => (bool) ($comp->es_compuesto_ref ?? false),
+                        'componentes_anidados' => is_array($comp->componentes_anidados) ? $comp->componentes_anidados : [],
+                    ], is_array($comp->indirectos) ? $comp->indirectos : []);
                 })->values()->all();
 
                 $this->matrizCalculo->sincronizarComponentesPlantillaLinea(

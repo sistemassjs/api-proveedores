@@ -13,12 +13,18 @@ class PresupuestoPlantillaConceptoComponente extends BaseModel
         'orden',
         'categoria',
         'catalogo_concepto_id',
+        'presupuesto_cuadrilla_id',
         'clave_snapshot',
         'descripcion',
         'unidad',
         'cantidad',
         'precio_unitario',
         'importe',
+        'calculo',
+        'porcentaje',
+        'es_compuesto_ref',
+        'componentes_anidados',
+        'indirectos',
     ];
 
     protected $casts = [
@@ -26,6 +32,10 @@ class PresupuestoPlantillaConceptoComponente extends BaseModel
         'cantidad' => 'decimal:4',
         'precio_unitario' => 'decimal:4',
         'importe' => 'decimal:4',
+        'porcentaje' => 'decimal:4',
+        'es_compuesto_ref' => 'boolean',
+        'componentes_anidados' => 'array',
+        'indirectos' => 'array',
     ];
 
     public function concepto(): BelongsTo

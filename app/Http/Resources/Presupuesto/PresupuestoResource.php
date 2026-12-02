@@ -76,6 +76,12 @@ class PresupuestoResource extends JsonResource
             'total' => (float) $this->total,
             'config_mostrar_totales' => (bool) ($this->config_mostrar_totales ?? true),
             'config_mostrar_matriz_costos' => (bool) ($this->config_mostrar_matriz_costos ?? false),
+            'indirecto_oficina_porcentaje' => (float) ($this->indirecto_oficina_porcentaje ?? 0),
+            'indirecto_campo_porcentaje' => (float) ($this->indirecto_campo_porcentaje ?? 0),
+            'indirecto_utilidad_porcentaje' => (float) ($this->indirecto_utilidad_porcentaje ?? 0),
+            'indirecto_financiamiento_porcentaje' => (float) ($this->indirecto_financiamiento_porcentaje ?? 0),
+            'indirecto_cargos_porcentaje' => (float) ($this->indirecto_cargos_porcentaje ?? 0),
+            'indirecto_otros_porcentaje' => (float) ($this->indirecto_otros_porcentaje ?? 0),
 
             // terminos y condiciones 
             'term_cond_dias_vigencia' => $this->term_cond_dias_vigencia,
@@ -203,6 +209,7 @@ class PresupuestoResource extends JsonResource
             'incluir_leyenda_atentamente' => (bool) ($this->incluir_leyenda_atentamente ?? true),
             'empresa_emisora_nombre_comercial' => $this->empresa_emisora_nombre_comercial,
             'conceptos' => PresupuestoConceptoResource::collection($this->whenLoaded('conceptos')),
+            'cuadrillas' => PresupuestoCuadrillaResource::collection($this->whenLoaded('cuadrillas')),
             'anexos' => PresupuestoAnexoResource::collection($this->whenLoaded('anexos')),
             'anexos_pdf' => PresupuestoAnexoPdfResource::collection($this->whenLoaded('anexosPdf')),
             'created_at' => $this->created_at?->format('Y-m-d H:i:s'),

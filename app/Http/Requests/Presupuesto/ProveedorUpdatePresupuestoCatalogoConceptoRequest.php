@@ -39,6 +39,13 @@ class ProveedorUpdatePresupuestoCatalogoConceptoRequest extends FormRequest
                 Rule::in(PresupuestoCatalogoConcepto::categoriasValidas()),
             ],
             'es_compuesto' => ['sometimes', 'boolean'],
+            'indirectos_modo' => ['sometimes', 'string', 'in:general,propio'],
+            'indirecto_oficina_porcentaje' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'indirecto_campo_porcentaje' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'indirecto_utilidad_porcentaje' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'indirecto_financiamiento_porcentaje' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'indirecto_cargos_porcentaje' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'indirecto_otros_porcentaje' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'clave' => [
                 'nullable',
                 'string',
@@ -82,6 +89,8 @@ class ProveedorUpdatePresupuestoCatalogoConceptoRequest extends FormRequest
             'componentes.*.precio_unitario' => ['nullable', 'numeric', 'min:0'],
             'componentes.*.clave' => ['nullable', 'string', 'max:40'],
             'componentes.*.clave_snapshot' => ['nullable', 'string', 'max:40'],
+            'componentes.*.calculo' => ['nullable', 'string', 'in:cantidad,porcentaje_mo'],
+            'componentes.*.porcentaje' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ];
     }
 

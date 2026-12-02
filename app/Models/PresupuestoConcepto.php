@@ -25,8 +25,10 @@ class PresupuestoConcepto extends BaseModel
     protected $fillable = [
         'presupuesto_id',
         'numero',
+        'clave',
         'tipo',
         'tiene_matriz',
+        'mostrar_hoja_analisis',
         'descripcion',
         'cantidad',
         'unidad',
@@ -35,13 +37,27 @@ class PresupuestoConcepto extends BaseModel
         'imagen_path',
         'proveedor_nombre',
         'proveedor_logo_url',
+        'indirectos_modo',
+        'indirecto_oficina_porcentaje',
+        'indirecto_campo_porcentaje',
+        'indirecto_utilidad_porcentaje',
+        'indirecto_cargos_porcentaje',
+        'indirecto_financiamiento_porcentaje',
+        'indirecto_otros_porcentaje',
     ];
 
     protected $casts = [
         'tiene_matriz' => 'boolean',
+        'mostrar_hoja_analisis' => 'boolean',
         'cantidad' => 'decimal:4',
         'precio_unitario' => 'decimal:2',
         'precio_total' => 'decimal:2',
+        'indirecto_oficina_porcentaje' => 'decimal:4',
+        'indirecto_campo_porcentaje' => 'decimal:4',
+        'indirecto_utilidad_porcentaje' => 'decimal:4',
+        'indirecto_cargos_porcentaje' => 'decimal:4',
+        'indirecto_financiamiento_porcentaje' => 'decimal:4',
+        'indirecto_otros_porcentaje' => 'decimal:4',
     ];
 
     /**

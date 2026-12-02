@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Presupuesto;
 use App\Models\PresupuestoConcepto;
 use App\Models\Proveedor;
+use App\Services\Presupuesto\PresupuestoMatrizCalculoService;
 use App\Services\Presupuesto\PresupuestoThemeService;
 use BaconQrCode\Renderer\GDLibRenderer;
 use BaconQrCode\Writer;
@@ -39,12 +40,90 @@ final class PresupuestoPdf
 
     /**
      * Contenido binario del PDF (adjuntos en correo, etc.).
+     * Orden: cuerpo del presupuesto (+ anexos imagen/documentación) → anexos PDF → hojas de análisis.
      */
     public static function renderPdfBinary(Presupuesto $presupuesto): string
     {
         $main = self::buildPdf($presupuesto)->output();
+        $merged = PresupuestoPdfAnexoMerger::unirSiHayAnexos($presupuesto, $main);
+        $hojasBinary = self::renderHojasAnalisisPdfBinary($presupuesto);
+        if ($hojasBinary === null) {
+            return $merged;
+        }
 
-        return PresupuestoPdfAnexoMerger::unirSiHayAnexos($presupuesto, $main);
+        return PresupuestoPdfAnexoMerger::concatenarAlFinal($merged, $hojasBinary);
+    }
+
+    /**
+     * PDF aparte con las hojas de análisis (va al final del documento unificado).
+     */
+    private static function renderHojasAnalisisPdfBinary(Presupuesto $presupuesto): ?string
+    {
+        $presupuesto->loadMissing(['conceptos.componentes']);
+
+        $conceptos = $presupuesto->conceptos->map(static function ($c) {
+            $fila = [
+                'tipo' => $c->tipo ?? PresupuestoConcepto::TIPO_CONCEPTO,
+                'clave' => $c->clave,
+                'tiene_matriz' => (bool) ($c->tiene_matriz ?? false),
+                'mostrar_hoja_analisis' => (bool) ($c->mostrar_hoja_analisis ?? false),
+                'descripcion' => $c->descripcion,
+                'cantidad' => $c->cantidad,
+                'unidad' => $c->unidad,
+                'precio_unitario' => $c->precio_unitario,
+                'indirectos_modo' => ($c->indirectos_modo ?? 'general') === 'propio' ? 'propio' : 'general',
+                'indirecto_oficina_porcentaje' => $c->indirecto_oficina_porcentaje !== null ? (float) $c->indirecto_oficina_porcentaje : null,
+                'indirecto_campo_porcentaje' => $c->indirecto_campo_porcentaje !== null ? (float) $c->indirecto_campo_porcentaje : null,
+                'indirecto_utilidad_porcentaje' => $c->indirecto_utilidad_porcentaje !== null ? (float) $c->indirecto_utilidad_porcentaje : null,
+                'indirecto_financiamiento_porcentaje' => $c->indirecto_financiamiento_porcentaje !== null ? (float) $c->indirecto_financiamiento_porcentaje : null,
+                'indirecto_cargos_porcentaje' => $c->indirecto_cargos_porcentaje !== null ? (float) $c->indirecto_cargos_porcentaje : null,
+                'indirecto_otros_porcentaje' => $c->indirecto_otros_porcentaje !== null ? (float) $c->indirecto_otros_porcentaje : null,
+                'componentes' => [],
+            ];
+            if ($c->tiene_matriz && $c->relationLoaded('componentes') && $c->componentes->isNotEmpty()) {
+                $fila['componentes'] = $c->componentes->map(static function ($comp) {
+                    return [
+                        'categoria' => $comp->categoria,
+                        'clave_snapshot' => $comp->clave_snapshot,
+                        'descripcion' => $comp->descripcion,
+                        'unidad' => $comp->unidad,
+                        'cantidad' => (float) $comp->cantidad,
+                        'precio_unitario' => (float) $comp->precio_unitario,
+                        'importe' => (float) ($comp->importe ?? ((float) $comp->cantidad * (float) $comp->precio_unitario)),
+                        'calculo' => $comp->calculo ?? 'cantidad',
+                        'porcentaje' => $comp->porcentaje !== null ? (float) $comp->porcentaje : null,
+                    ];
+                })->values()->all();
+            }
+
+            return $fila;
+        })->values()->all();
+
+        $payload = [
+            'con_iva' => (bool) ($presupuesto->con_iva ?? false),
+            'iva_porcentaje' => (float) ($presupuesto->iva_porcentaje ?? 0),
+            'term_cond_moneda' => $presupuesto->term_cond_moneda ?? 'MXN',
+            'indirecto_oficina_porcentaje' => (float) ($presupuesto->indirecto_oficina_porcentaje ?? 0),
+            'indirecto_campo_porcentaje' => (float) ($presupuesto->indirecto_campo_porcentaje ?? 0),
+            'indirecto_financiamiento_porcentaje' => (float) ($presupuesto->indirecto_financiamiento_porcentaje ?? 0),
+            'indirecto_utilidad_porcentaje' => (float) ($presupuesto->indirecto_utilidad_porcentaje ?? 0),
+            'indirecto_cargos_porcentaje' => (float) ($presupuesto->indirecto_cargos_porcentaje ?? 0),
+            'indirecto_otros_porcentaje' => (float) ($presupuesto->indirecto_otros_porcentaje ?? 0),
+            'conceptos' => $conceptos,
+        ];
+
+        $hojas = app(PresupuestoMatrizCalculoService::class)->hojasAnalisisPresupuesto($payload);
+        if ($hojas === []) {
+            return null;
+        }
+
+        $moneda = strtoupper((string) ($payload['term_cond_moneda'] ?? 'MXN'));
+        $pdfBuilder = Pdf::loadView('presupuestos.pdf-hojas-analisis', [
+            'hojasAnalisis' => $hojas,
+            'monedaPrefijo' => $moneda === 'EUR' ? '€' : '$',
+        ])->setPaper('letter', 'portrait');
+
+        return $pdfBuilder->output();
     }
 
     private static function buildPdf(Presupuesto $presupuesto)
@@ -58,9 +137,7 @@ final class PresupuestoPdf
         $gdDisponible = extension_loaded('gd');
 
         $qrCode = self::generarQrCodeParaPresupuesto($presupuesto);
-        $qrUrl = $qrCode && $presupuesto->token_publico
-            ? rtrim(config('app.frontend_url', config('app.url')), '/') . '/public/presupuesto/' . $presupuesto->token_publico
-            : null;
+        $qrUrl = $qrCode ? $presupuesto->urlVistaCliente() : null;
 
         $proveedor = $presupuesto->proveedor;
         $df = $proveedor?->direccion_fiscal;
@@ -99,6 +176,12 @@ final class PresupuestoPdf
             'total' => $presupuesto->total,
             'config_mostrar_totales' => (bool) ($presupuesto->config_mostrar_totales ?? true),
             'config_mostrar_matriz_costos' => (bool) ($presupuesto->config_mostrar_matriz_costos ?? false),
+            'indirecto_oficina_porcentaje' => (float) ($presupuesto->indirecto_oficina_porcentaje ?? 0),
+            'indirecto_campo_porcentaje' => (float) ($presupuesto->indirecto_campo_porcentaje ?? 0),
+            'indirecto_utilidad_porcentaje' => (float) ($presupuesto->indirecto_utilidad_porcentaje ?? 0),
+            'indirecto_financiamiento_porcentaje' => (float) ($presupuesto->indirecto_financiamiento_porcentaje ?? 0),
+            'indirecto_cargos_porcentaje' => (float) ($presupuesto->indirecto_cargos_porcentaje ?? 0),
+            'indirecto_otros_porcentaje' => (float) ($presupuesto->indirecto_otros_porcentaje ?? 0),
             'ppto_config' => is_array($presupuesto->ppto_config) ? $presupuesto->ppto_config : [],
             'config_emisor_presupuesto_id' => $presupuesto->config_emisor_presupuesto_id,
             'empresa_emisora_nombre' => $presupuesto->empresa_emisora_nombre,
@@ -119,12 +202,21 @@ final class PresupuestoPdf
             'conceptos' => $presupuesto->conceptos->map(function ($c) {
                 $fila = [
                     'tipo' => $c->tipo ?? PresupuestoConcepto::TIPO_CONCEPTO,
+                    'clave' => $c->clave,
                     'tiene_matriz' => (bool) ($c->tiene_matriz ?? false),
+                    'mostrar_hoja_analisis' => (bool) ($c->mostrar_hoja_analisis ?? false),
                     'descripcion' => $c->descripcion,
                     'cantidad' => $c->cantidad,
                     'unidad' => $c->unidad,
                     'precio_unitario' => $c->precio_unitario,
                     'precio_total' => $c->precio_total,
+                    'indirectos_modo' => ($c->indirectos_modo ?? 'general') === 'propio' ? 'propio' : 'general',
+                    'indirecto_oficina_porcentaje' => $c->indirecto_oficina_porcentaje !== null ? (float) $c->indirecto_oficina_porcentaje : null,
+                    'indirecto_campo_porcentaje' => $c->indirecto_campo_porcentaje !== null ? (float) $c->indirecto_campo_porcentaje : null,
+                    'indirecto_utilidad_porcentaje' => $c->indirecto_utilidad_porcentaje !== null ? (float) $c->indirecto_utilidad_porcentaje : null,
+                    'indirecto_financiamiento_porcentaje' => $c->indirecto_financiamiento_porcentaje !== null ? (float) $c->indirecto_financiamiento_porcentaje : null,
+                    'indirecto_cargos_porcentaje' => $c->indirecto_cargos_porcentaje !== null ? (float) $c->indirecto_cargos_porcentaje : null,
+                    'indirecto_otros_porcentaje' => $c->indirecto_otros_porcentaje !== null ? (float) $c->indirecto_otros_porcentaje : null,
                     'imagen_base64' => self::convertirArchivoAnexoABase64($c->imagen_path),
                     'proveedor_nombre' => $c->proveedor_nombre,
                     'proveedor_logo_url' => $c->proveedor_logo_url,
@@ -135,11 +227,15 @@ final class PresupuestoPdf
                 } elseif ($c->tiene_matriz && $c->relationLoaded('componentes') && $c->componentes->isNotEmpty()) {
                     $fila['componentes'] = $c->componentes->map(static function ($comp) {
                         return [
+                            'categoria' => $comp->categoria,
+                            'clave_snapshot' => $comp->clave_snapshot,
                             'descripcion' => $comp->descripcion,
                             'unidad' => $comp->unidad,
                             'cantidad' => (float) $comp->cantidad,
                             'precio_unitario' => (float) $comp->precio_unitario,
                             'importe' => (float) ($comp->importe ?? ((float) $comp->cantidad * (float) $comp->precio_unitario)),
+                            'calculo' => $comp->calculo ?? 'cantidad',
+                            'porcentaje' => $comp->porcentaje !== null ? (float) $comp->porcentaje : null,
                         ];
                     })->values()->all();
                 }
@@ -155,6 +251,9 @@ final class PresupuestoPdf
             'qr_url' => $qrUrl,
             'pdf_theme' => $presupuesto->pdf_theme,
         ];
+
+        $datosPresupuesto['hojas_analisis'] = app(PresupuestoMatrizCalculoService::class)
+            ->hojasAnalisisPresupuesto($datosPresupuesto);
 
         $pdfDocument = PresupuestoPdfDocumentConfig::fromPresupuestoPayload($datosPresupuesto);
 
@@ -173,14 +272,10 @@ final class PresupuestoPdf
 
     private static function generarQrCodeParaPresupuesto(Presupuesto $presupuesto): ?string
     {
-        $presupuesto->asegurarTokenPublico();
-        $token = $presupuesto->token_publico;
-        if (! $token) {
+        $urlWeb = $presupuesto->urlVistaCliente();
+        if ($urlWeb === '') {
             return null;
         }
-
-        $appUrl = config('app.frontend_url', config('app.url'));
-        $urlWeb = rtrim($appUrl, '/') . '/public/presupuesto/' . $token;
 
         try {
             $renderer = new GDLibRenderer(200);

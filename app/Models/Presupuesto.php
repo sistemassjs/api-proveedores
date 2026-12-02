@@ -112,6 +112,12 @@ class Presupuesto extends BaseModel
         'pdf_theme',
         'config_mostrar_totales',
         'config_mostrar_matriz_costos',
+        'indirecto_oficina_porcentaje',
+        'indirecto_campo_porcentaje',
+        'indirecto_utilidad_porcentaje',
+        'indirecto_cargos_porcentaje',
+        'indirecto_financiamiento_porcentaje',
+        'indirecto_otros_porcentaje',
         'ppto_config',
         'proveedor_id',
         'config_emisor_presupuesto_id',
@@ -136,6 +142,12 @@ class Presupuesto extends BaseModel
         'con_iva' => 'boolean',
         'config_mostrar_totales' => 'boolean',
         'config_mostrar_matriz_costos' => 'boolean',
+        'indirecto_oficina_porcentaje' => 'decimal:4',
+        'indirecto_campo_porcentaje' => 'decimal:4',
+        'indirecto_utilidad_porcentaje' => 'decimal:4',
+        'indirecto_cargos_porcentaje' => 'decimal:4',
+        'indirecto_financiamiento_porcentaje' => 'decimal:4',
+        'indirecto_otros_porcentaje' => 'decimal:4',
         'ppto_config' => 'array',
         'incluir_leyenda_atentamente' => 'boolean',
         'term_cond_impuestos_en_pdf' => 'boolean',
@@ -657,6 +669,7 @@ class Presupuesto extends BaseModel
             'proveedorReceptor',
             'user',
             'conceptos.componentes',
+            'cuadrillas',
             'anexos',
             'anexosPdf',
         ];
@@ -820,6 +833,14 @@ class Presupuesto extends BaseModel
     public function conceptos(): HasMany
     {
         return $this->hasMany(PresupuestoConcepto::class);
+    }
+
+    /**
+     * Cuadrillas de esta obra (mano de obra del proyecto).
+     */
+    public function cuadrillas(): HasMany
+    {
+        return $this->hasMany(PresupuestoCuadrilla::class)->orderBy('orden')->orderBy('id');
     }
 
     /**
@@ -998,6 +1019,33 @@ class Presupuesto extends BaseModel
         $this->cantidad_descuento = $totales['cantidad_descuento'];
         $this->iva_total = $totales['iva_total'];
         $this->total = $totales['total'];
+    }
+
+    /**
+     * True si el destinatario es un proveedor registrado en la plataforma (no cliente de cartera / enlace público).
+     */
+    public function dirigidoAProveedorPlataforma(): bool
+    {
+        return (int) ($this->proveedor_receptor_id ?? 0) > 0;
+    }
+
+    /**
+     * URL de vista para el cliente: preview autenticado si va a empresa de la plataforma; enlace público en caso contrario.
+     */
+    public function urlVistaCliente(?string $frontendUrl = null): string
+    {
+        $base = rtrim((string) ($frontendUrl ?? config('app.frontend_url', config('app.url'))), '/');
+
+        if ($this->dirigidoAProveedorPlataforma()) {
+            return $base.'/pages/proveedor/presupuestos/preview/'.$this->id;
+        }
+
+        $this->asegurarTokenPublico();
+        $token = (string) ($this->token_publico ?? '');
+
+        return $token !== ''
+            ? $base.'/public/presupuesto/'.$token
+            : $base.'/pages/proveedor/presupuestos/preview/'.$this->id;
     }
 
     /**

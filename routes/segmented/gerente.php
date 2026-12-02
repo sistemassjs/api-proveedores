@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CsvImportController;
 use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\ProveedorSolicitudPagoController;
+use App\Http\Controllers\ProveedorSolicitudPagoRecibidasController;
 use App\Http\Controllers\ProveedorCotizacionController;
 use App\Http\Controllers\Cotizacion\ProveedorSolicitudCotizacionController;
 use App\Http\Controllers\ProveedorMarcaController;
@@ -343,6 +344,15 @@ Route::prefix('proveedores')
                 Route::get('/', [ProveedorPresupuestoController::class, 'index']);
                 Route::post('/', [ProveedorPresupuestoController::class, 'store']);
                 Route::post('/generar-pdf', [ProveedorPresupuestoController::class, 'generarPdfDesdeFormulario']);
+                Route::prefix('{presupuesto}/cuadrillas')->group(function () {
+                    Route::get('/', [\App\Http\Controllers\ProveedorPresupuestoCuadrillaController::class, 'index']);
+                    Route::post('/', [\App\Http\Controllers\ProveedorPresupuestoCuadrillaController::class, 'store']);
+                    Route::get('/{cuadrilla}', [\App\Http\Controllers\ProveedorPresupuestoCuadrillaController::class, 'show']);
+                    Route::put('/{cuadrilla}', [\App\Http\Controllers\ProveedorPresupuestoCuadrillaController::class, 'update']);
+                    Route::patch('/{cuadrilla}', [\App\Http\Controllers\ProveedorPresupuestoCuadrillaController::class, 'update']);
+                    Route::delete('/{cuadrilla}', [\App\Http\Controllers\ProveedorPresupuestoCuadrillaController::class, 'destroy']);
+                });
+
                 Route::prefix('{presupuesto}/anexos')->group(function () {
                     Route::get('/', [ProveedorPresupuestoAnexoController::class, 'index']);
                     Route::post('/bulk', [ProveedorPresupuestoAnexoController::class, 'storeBulk']);
@@ -362,6 +372,7 @@ Route::prefix('proveedores')
                     Route::delete('/{anexoPdf}', [ProveedorPresupuestoAnexoPdfController::class, 'destroy']);
                 });
 
+                Route::get('/por-token/{token}', [ProveedorPresupuestoController::class, 'showByToken']);
                 Route::patch('/{presupuesto}/pdf-theme', [ProveedorPresupuestoController::class, 'updatePdfTheme']);
                 Route::get('/{presupuesto}/pdf', [ProveedorPresupuestoController::class, 'generarPdf']);
                 Route::post('/{presupuesto}/duplicar', [ProveedorPresupuestoController::class, 'duplicar']);
@@ -369,6 +380,8 @@ Route::prefix('proveedores')
                 Route::post('/{presupuesto}/enviar-correo', [ProveedorPresupuestoController::class, 'enviarCorreo']);
                 Route::post('/{presupuesto}/notificar-receptor-app', [ProveedorPresupuestoController::class, 'notificarReceptorApp']);
                 Route::post('/{presupuesto}/reenviar', [ProveedorPresupuestoController::class, 'reenviar']);
+                Route::post('/{presupuesto}/aceptar', [ProveedorPresupuestoController::class, 'aceptar']);
+                Route::post('/{presupuesto}/rechazar', [ProveedorPresupuestoController::class, 'rechazar']);
                 Route::get('/{presupuesto}', [ProveedorPresupuestoController::class, 'show']);
                 Route::put('/{presupuesto}', [ProveedorPresupuestoController::class, 'update']);
                 Route::patch('/{presupuesto}', [ProveedorPresupuestoController::class, 'update']);
@@ -409,6 +422,8 @@ Route::prefix('proveedores')
 
             // Empresas de construcción para búsqueda
             Route::get('/empresas-constructoras', [ProveedorSolicitudPagoController::class, 'empresasConstructoras'])->middleware(['audit']);
+            // Empresas de plataforma (pagadoras GestionPlus)
+            Route::get('/empresas-gestionplus', [ProveedorSolicitudPagoController::class, 'empresasGestionPlus'])->middleware(['audit']);
 
             // Crear solicitud
             Route::post('/', [ProveedorSolicitudPagoController::class, 'store'])->middleware(['audit']);
@@ -451,6 +466,19 @@ Route::prefix('proveedores')
         Route::get('{proveedor}/pagos-spp/{pago}/descargar-comprobante', [ProveedorSolicitudPagoController::class, 'descargarComprobantePagoParcial'])
             ->middleware(['proveedor.access'])
             ->name('proveedores.pagos-spp.descargar-comprobante');
+
+        /**
+         * SPP recibidas (canal GestionPlus): esta empresa es la pagadora.
+         */
+        Route::prefix('{proveedor}/solicitudes-pago-recibidas')
+            ->middleware(['proveedor.access'])
+            ->group(function () {
+                Route::get('/', [ProveedorSolicitudPagoRecibidasController::class, 'index'])->middleware(['audit']);
+                Route::get('/{solicitudPago}', [ProveedorSolicitudPagoRecibidasController::class, 'show'])->middleware(['audit']);
+                Route::post('/{solicitudPago}/autorizar', [ProveedorSolicitudPagoRecibidasController::class, 'autorizar'])->middleware(['audit']);
+                Route::post('/{solicitudPago}/rechazar', [ProveedorSolicitudPagoRecibidasController::class, 'rechazar'])->middleware(['audit']);
+                Route::post('/{solicitudPago}/pagar', [ProveedorSolicitudPagoRecibidasController::class, 'pagar'])->middleware(['audit']);
+            });
 
         /**
          * GESTIÓN DE ÓRDENES DE COMPRA

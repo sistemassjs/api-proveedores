@@ -286,6 +286,20 @@ final class PresupuestoPdfDocumentConfig
         return $this->footerHeightMm() + self::BODY_PADDING_BOTTOM_EXTRA_MM;
     }
 
+    /**
+     * Alto útil del flujo HTML en DomPDF: hoja − márgenes @page − paddings del body.
+     * La firma «Atentamente» se pinta en el padding inferior (page_script), fuera de este alto.
+     */
+    public function alturaUtilContenidoHtmlMm(): float
+    {
+        $util = $this->alturaHojaMm()
+            - (2 * $this->margenHojaMm())
+            - $this->margenSuperiorContenidoMm()
+            - $this->bodyPaddingBottomMm();
+
+        return max(140.0, $util);
+    }
+
     public function margenSeguridadAtentamenteMm(): float
     {
         return self::MARGEN_SEGURIDAD_ATENTAMENTE_MM;
@@ -314,6 +328,11 @@ final class PresupuestoPdfDocumentConfig
      *     espacio_tras_titulo_atentamente_mm: float
      * }
      */
+    public function alturaHojaMm(): float
+    {
+        return self::ALTURA_HOJA_LETRA_MM;
+    }
+
     public function medidasSimulacionPaginaMm(): array
     {
         $margenSuperiorMm = $this->margenSuperiorContenidoMm();
@@ -383,6 +402,9 @@ final class PresupuestoPdfDocumentConfig
         $observacionesLista = $presupuestoPayload['observaciones_enunciados'] ?? [];
         $anexosLista = $presupuestoPayload['anexos'] ?? [];
         $documentacionLista = $presupuestoPayload['documentacion_adjuntos'] ?? [];
+        $hojasAnalisis = is_array($presupuestoPayload['hojas_analisis'] ?? null)
+            ? $presupuestoPayload['hojas_analisis']
+            : [];
         $tituloAnexos = trim((string) ($presupuestoPayload['titulo_anexos'] ?? ''));
         if ($tituloAnexos === '') {
             $tituloAnexos = 'Anexos';
@@ -393,6 +415,8 @@ final class PresupuestoPdfDocumentConfig
             ? (int) ceil(count($anexosLista) / max(1, $this->anexosImagenesPorPagina()))
             : 0;
         $paginasDocumentacionPdf = $haySeccionDocumentacion ? count($documentacionLista) : 0;
+        // Las hojas de análisis van al final del PDF (tras anexos PDF), fuera del cuerpo DomPDF.
+        $paginasHojasAnalisisPdf = count($hojasAnalisis);
 
         return [
             'margenMm' => $this->margenContenidoLateralMm(),
@@ -417,11 +441,14 @@ final class PresupuestoPdfDocumentConfig
             'anexosLista' => $anexosLista,
             'tituloAnexos' => $tituloAnexos,
             'documentacionLista' => $documentacionLista,
+            'hojasAnalisis' => $hojasAnalisis,
             'haySeccionAnexos' => $haySeccionAnexos,
             'haySeccionDocumentacion' => $haySeccionDocumentacion,
             'mostrarAtentamente' => PresupuestoPdf::debeMostrarBloqueAtentamenteDesdePayload($presupuestoPayload),
             'paginasAnexosPdf' => $paginasAnexosPdf,
             'paginasDocumentacionPdf' => $paginasDocumentacionPdf,
+            'paginasHojasAnalisisPdf' => $paginasHojasAnalisisPdf,
+            // Solo anexos imagen + documentación del cuerpo; el análisis no altera la paginación del ppto.
             'paginasTrasSeccionPresupuesto' => $paginasAnexosPdf + $paginasDocumentacionPdf,
             'cierreAtentamente' => PresupuestoPdfLayout::calcularCierreAtentamente($presupuestoPayload, $this),
             'conceptosListaPdf' => array_values($presupuestoPayload['conceptos'] ?? []),
