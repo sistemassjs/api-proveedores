@@ -12,6 +12,7 @@ Empezar por: [`docs/context/README.md`](docs/context/README.md)
 | Solicitudes de pago | `docs/context/solicitudes-pago/` |
 | Presupuestos | `docs/context/presupuestos/` |
 | Cotizaciones (cotizador NexProv) | `docs/context/cotizaciones/` |
+| Control de calidad (contratos de piezas) | `docs/context/control-calidad/` |
 
 - Plataforma (auth, proveedor_id, ApiResponse): `docs/context/platform-shared.md`
 - Apps cliente / acceso por usuario (GestionPlus / NexProv): `docs/context/platform-client-apps.md`

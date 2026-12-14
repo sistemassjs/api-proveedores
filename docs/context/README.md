@@ -14,6 +14,7 @@ Este ecosistema (`api-proveedores` + `app-proveedores`) tiene **dominios de nego
 | **Solicitudes de pago** | [solicitudes-pago/](./solicitudes-pago/) | SP/SPP, facturas, comprobantes, OC a SP, empresas constructoras | No es catalogo ni presupuestos |
 | **Presupuestos** | [presupuestos/](./presupuestos/) | Presupuestos multi-giro, PDF, cartera, monedas MXN/USD/EUR; cobro roadmap (Plus / pasarelas) | No es SP ni catalogo de productos |
 | **Cotizaciones** | [cotizaciones/](./cotizaciones/) | Solicitud publica de cotizacion (cotizador), inbox NexProv, PDF, respuesta email/WhatsApp | No es SP ni presupuestos ni legacy `cotizaciones` Construcc |
+| **Control de calidad** | [control-calidad/](./control-calidad/) | Contratos de piezas entre dos empresas: claves, series, planos y autorización | No es catálogo, SP, presupuestos ni cotizaciones |
 
 La UI Angular se describe en cada dominio en `front.md`, pero el codigo vive en `app-proveedores`.
 
@@ -32,6 +33,7 @@ La UI Angular se describe en cada dominio en `front.md`, pero el codigo vive en 
 | SP, facturas, pagos, OC, Construcciones | `@docs/context/solicitudes-pago/overview.md` |
 | Presupuestos, PDF, cartera, enlace publico | `@docs/context/presupuestos/overview.md` |
 | Cotizador publico / inbox NexProv / respuesta WA-email | `@docs/context/cotizaciones/overview.md` |
+| Contratos de piezas / control de calidad | `@docs/context/control-calidad/overview.md` |
 | Usuarios, roles, matriz de acceso por rol (MVP) | `@docs/context/platform-users-roles.md` |
 | **Varias empresas por cuenta** (empresa activa, selector, notificaciones) | `@docs/context/platform-multiempresa.md` |
 | Auth / registro empresa / shell / ApiResponse / métricas plataforma / **perfil público** / **ajuste de imagen (crop)** | `@docs/context/platform-shared.md` |

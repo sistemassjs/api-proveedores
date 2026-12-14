@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Http\Resources\ControlCalidad;
+
+use App\Models\ArchivoContratoPieza;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class ContratoPiezaResource extends JsonResource
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'proyecto' => $this->proyecto,
+            'plazo_estimado' => $this->plazo_estimado?->format('Y-m-d'),
+            'estado' => $this->estado,
+            'empresa_genera' => $this->whenLoaded('empresaGenera', fn () => $this->empresaResumen($this->empresaGenera)),
+            'empresa_cliente' => $this->whenLoaded('empresaCliente', fn () => $this->empresaResumen($this->empresaCliente)),
+            'tipos_count' => $this->when(isset($this->tipos_count), (int) ($this->tipos_count ?? 0)),
+            'piezas_count' => $this->when(isset($this->piezas_count), (int) ($this->piezas_count ?? 0)),
+            'planos_count' => $this->when(isset($this->planos_count), (int) ($this->planos_count ?? 0)),
+            'avance' => $this->avance(),
+            'tipos' => ContratoPiezaTipoResource::collection($this->whenLoaded('tipos')),
+            'planos' => $this->whenLoaded('archivos', function () {
+                return ArchivoContratoPiezaResource::collection(
+                    $this->archivos->where('alcance', ArchivoContratoPieza::ALCANCE_PLANO)->values()
+                );
+            }),
+            'fotos' => $this->whenLoaded('archivos', function () {
+                return ArchivoContratoPiezaResource::collection(
+                    $this->archivos->where('alcance', ArchivoContratoPieza::ALCANCE_FOTO)->values()
+                );
+            }),
+        ];
+    }
+
+    /**
+     * @return array{id: int, nombre_comercial: ?string, razon_social: ?string}
+     */
+    private function empresaResumen(mixed $empresa): array
+    {
+        return [
+            'id' => (int) $empresa->id,
+            'nombre_comercial' => $empresa->nombre_comercial,
+            'razon_social' => $empresa->razon_social,
+        ];
+    }
+}

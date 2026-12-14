@@ -630,6 +630,16 @@ class Proveedor extends BaseModel
         return $query->where('es_cuenta_de_pruebas', false);
     }
 
+    public function contratosPiezaGenerados(): HasMany
+    {
+        return $this->hasMany(ContratoPieza::class, 'empresa_genera_id');
+    }
+
+    public function contratosPiezaRecibidos(): HasMany
+    {
+        return $this->hasMany(ContratoPieza::class, 'empresa_cliente_id');
+    }
+
     /**
      * Boot del modelo.
      *

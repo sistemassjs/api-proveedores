@@ -1,0 +1,231 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class ContratoPieza extends BaseModel
+{
+    protected $table = 'contratos_pieza';
+
+    public const ESTADO_BORRADOR = 'borrador';
+
+    public const ESTADO_ENVIADO = 'enviado';
+
+    public const ESTADO_AUTORIZADO = 'autorizado';
+
+    public const ESTADO_REQUIERE_CAMBIOS = 'requiere_cambios';
+
+    public const ESTADO_COMPLETADO = 'completado';
+
+    public const ESTADOS = [
+        self::ESTADO_BORRADOR,
+        self::ESTADO_ENVIADO,
+        self::ESTADO_AUTORIZADO,
+        self::ESTADO_REQUIERE_CAMBIOS,
+        self::ESTADO_COMPLETADO,
+    ];
+
+    protected $fillable = [
+        'empresa_genera_id',
+        'empresa_cliente_id',
+        'proyecto',
+        'plazo_estimado',
+        'estado',
+        'creado_por_user_id',
+    ];
+
+    protected $casts = [
+        'plazo_estimado' => 'date',
+        'empresa_genera_id' => 'integer',
+        'empresa_cliente_id' => 'integer',
+        'creado_por_user_id' => 'integer',
+    ];
+
+    protected static $filters = [
+        'search' => 'Search',
+        'estado' => 'Estado',
+        'empresa_genera_id' => 'EmpresaGeneraId',
+        'empresa_cliente_id' => 'EmpresaClienteId',
+        'plazo_desde' => 'PlazoDesde',
+        'plazo_hasta' => 'PlazoHasta',
+    ];
+
+    public static function eagerLodable(): array
+    {
+        return [
+            'empresaGenera:id,nombre_comercial,razon_social',
+            'empresaCliente:id,nombre_comercial,razon_social',
+            'tipos.autorizadoPor:id,name',
+            'tipos.piezas.archivos',
+            'archivos.autorizadoPor:id,name',
+        ];
+    }
+
+    public static function eagerListado(): array
+    {
+        return [
+            'empresaGenera:id,nombre_comercial,razon_social',
+            'empresaCliente:id,nombre_comercial,razon_social',
+        ];
+    }
+
+    public function empresaGenera(): BelongsTo
+    {
+        return $this->belongsTo(Proveedor::class, 'empresa_genera_id');
+    }
+
+    public function empresaCliente(): BelongsTo
+    {
+        return $this->belongsTo(Proveedor::class, 'empresa_cliente_id');
+    }
+
+    public function creadoPor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'creado_por_user_id');
+    }
+
+    public function tipos(): HasMany
+    {
+        return $this->hasMany(ContratoPiezaTipo::class)->orderBy('orden');
+    }
+
+    public function piezas(): HasMany
+    {
+        return $this->hasMany(PiezaContrato::class)->orderBy('orden');
+    }
+
+    public function archivos(): HasMany
+    {
+        return $this->hasMany(ArchivoContratoPieza::class);
+    }
+
+    public function puedeEditar(): bool
+    {
+        return in_array($this->estado, [self::ESTADO_BORRADOR, self::ESTADO_REQUIERE_CAMBIOS], true);
+    }
+
+    public function puedeEnviar(): bool
+    {
+        return $this->puedeEditar();
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Builder<ContratoPieza>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<ContratoPieza>
+     */
+    public function filterBySearch($query, $value)
+    {
+        $term = trim((string) $value);
+
+        return $query->where('proyecto', 'like', '%'.$term.'%');
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Builder<ContratoPieza>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<ContratoPieza>
+     */
+    public function filterByEstado($query, $value)
+    {
+        return $query->where('estado', $value);
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Builder<ContratoPieza>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<ContratoPieza>
+     */
+    public function filterByPlazoDesde($query, $value)
+    {
+        $fecha = $this->fechaFiltro($value);
+
+        return $fecha ? $query->whereDate('plazo_estimado', '>=', $fecha) : $query;
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Builder<ContratoPieza>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<ContratoPieza>
+     */
+    public function filterByPlazoHasta($query, $value)
+    {
+        $fecha = $this->fechaFiltro($value);
+
+        return $fecha ? $query->whereDate('plazo_estimado', '<=', $fecha) : $query;
+    }
+
+    private function fechaFiltro(mixed $value): ?string
+    {
+        $fecha = trim((string) $value);
+
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) === 1 ? $fecha : null;
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Builder<ContratoPieza>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<ContratoPieza>
+     */
+    public function filterByEmpresaGeneraId($query, $value)
+    {
+        return $query->where('empresa_genera_id', (int) $value);
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Builder<ContratoPieza>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<ContratoPieza>
+     */
+    public function filterByEmpresaClienteId($query, $value)
+    {
+        return $query->where('empresa_cliente_id', (int) $value);
+    }
+
+    /**
+     * @return array{contratadas: int, terminadas: int, pendientes: int, por_tipo: list<array<string, mixed>>}
+     */
+    public function avance(): array
+    {
+        if (! $this->relationLoaded('tipos')) {
+            $total = (int) ($this->piezas_count ?? 0);
+
+            return [
+                'contratadas' => $total,
+                'terminadas' => 0,
+                'pendientes' => $total,
+                'por_tipo' => [],
+            ];
+        }
+
+        $porTipo = $this->tipos->map(function (ContratoPiezaTipo $tipo) {
+            $piezas = $tipo->relationLoaded('piezas') ? $tipo->piezas : collect();
+            $paquetes = $piezas->groupBy('numero_kit')->map(function ($grupo, $kit) {
+                $cantidad = $grupo->count();
+
+                return [
+                    'numero_kit' => (int) $kit,
+                    'contratadas' => $cantidad,
+                    'terminadas' => 0,
+                    'pendientes' => $cantidad,
+                ];
+            })->values()->all();
+
+            $cantidad = $piezas->count();
+
+            return [
+                'id' => $tipo->id,
+                'nombre' => $tipo->nombre,
+                'contratadas' => $cantidad,
+                'terminadas' => 0,
+                'pendientes' => $cantidad,
+                'paquetes' => $paquetes,
+            ];
+        })->values();
+
+        $total = (int) $porTipo->sum('contratadas');
+
+        return [
+            'contratadas' => $total,
+            'terminadas' => 0,
+            'pendientes' => $total,
+            'por_tipo' => $porTipo->all(),
+        ];
+    }
+}

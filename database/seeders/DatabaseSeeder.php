@@ -54,6 +54,7 @@ class DatabaseSeeder extends Seeder
 
                 // OrdenCompraSeeder::class,
                 EmpresaConstruccSeeder::class,
+                ControlCalidadContratosPruebaSeeder::class,
             ]);
 
             // ================================================================

@@ -1,5 +1,5 @@
 ---
-description: Dominios de negocio aislados - no mezclar catalogo, SP, presupuestos y cotizaciones
+description: Dominios de negocio aislados - no mezclar catalogo, SP, presupuestos, cotizaciones y control de calidad
 alwaysApply: true
 ---
 
@@ -13,6 +13,7 @@ Antes de implementar, identifica el dominio:
 2. **Solicitudes de pago** — SP, facturas, comprobantes, OC, Construcciones
 3. **Presupuestos** — presupuestos, PDF, cartera de presupuesto
 4. **Cotizaciones** — cotizador publico, inbox NexProv, respuesta email/WhatsApp (`docs/context/cotizaciones/`)
+5. **Control de calidad** — contratos de piezas, claves, series, planos y autorización (`docs/context/control-calidad/`)
 
 Reglas:
 

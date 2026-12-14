@@ -25,6 +25,7 @@ use App\Http\Controllers\EmpresaConstruccController;
 // use App\Http\Controllers\ProveedorOrdenCompraDashboardController;
 use App\Http\Controllers\OrdenCompraSolicitudPagoController;
 use App\Http\Controllers\ProveedorOrdenCompraController;
+use App\Http\Controllers\ProveedorContratoPiezaController;
 use App\Http\Controllers\ProveedorPresupuestoController;
 use App\Http\Controllers\ProveedorPresupuestoCarteraClientesController;
 use App\Http\Controllers\ProveedorPresupuestoCatalogoConceptosController;
@@ -526,6 +527,30 @@ Route::prefix('proveedores')
                 // Route::get('/id/{ordenCompra}', [ProveedorOrdenCompraDashboardController::class, 'showDirecto']); // Detalle OC por ID
                 // Route::get('/id/{ordenCompra}/solicitudes-pago', [ProveedorOrdenCompraDashboardController::class, 'getSolicitudesPagoDirecto']); // SP de OC por ID
                 // Route::get('/general', [ProveedorOrdenCompraDashboardController::class, 'indexGeneral']); // Listado general
+            });
+
+        /**
+         * CONTROL DE CALIDAD — CONTRATOS DE PIEZAS
+         * @see docs/context/control-calidad/api.md
+         */
+        Route::prefix('{proveedor}/contratos-pieza')
+            ->middleware(['proveedor.access'])
+            ->group(function () {
+                Route::get('/empresas', [ProveedorContratoPiezaController::class, 'empresas']);
+                Route::post('/vista-previa', [ProveedorContratoPiezaController::class, 'vistaPrevia']);
+                Route::get('/', [ProveedorContratoPiezaController::class, 'index']);
+                Route::post('/', [ProveedorContratoPiezaController::class, 'store']);
+                Route::get('/{contrato}', [ProveedorContratoPiezaController::class, 'show']);
+                Route::put('/{contrato}', [ProveedorContratoPiezaController::class, 'update']);
+                Route::delete('/{contrato}', [ProveedorContratoPiezaController::class, 'destroy']);
+                Route::post('/{contrato}/enviar', [ProveedorContratoPiezaController::class, 'enviar']);
+                Route::post('/{contrato}/archivos', [ProveedorContratoPiezaController::class, 'storeArchivo']);
+                Route::delete('/{contrato}/archivos/{archivo}', [ProveedorContratoPiezaController::class, 'destroyArchivo']);
+                Route::post('/{contrato}/archivos/{archivo}/autorizar', [ProveedorContratoPiezaController::class, 'autorizarArchivo']);
+                Route::post('/{contrato}/archivos/{archivo}/rechazar', [ProveedorContratoPiezaController::class, 'rechazarArchivo']);
+                Route::post('/{contrato}/piezas/{pieza}/archivos', [ProveedorContratoPiezaController::class, 'storeArchivoPieza']);
+                Route::post('/{contrato}/tipos/{tipo}/autorizar', [ProveedorContratoPiezaController::class, 'autorizarTipo']);
+                Route::post('/{contrato}/tipos/{tipo}/rechazar', [ProveedorContratoPiezaController::class, 'rechazarTipo']);
             });
 
         /**

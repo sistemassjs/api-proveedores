@@ -1,0 +1,45 @@
+# Control de calidad — Flujos
+
+## Generar
+
+1. La empresa activa (gerente o supervisor) elige otra empresa cliente.
+2. Indica proyecto, plazo opcional y uno o más tipos.
+3. Cada tipo trae nombre, clave base, piezas por kit, prefijo de serie y kits.
+4. `ContratoPiezaGeneracionService` arma clave y serie. Si una serie se repite, la API responde 422 y no guarda.
+5. El contrato queda en `borrador`.
+
+La vista previa usa el mismo servicio y no escribe en base de datos.
+
+## Editar y borrar
+
+Se edita en `borrador` y en `requiere_cambios`. Editar vuelve a generar las piezas y quita los planos que estaban en cada pieza. Los planos y fotos del contrato se conservan.
+
+Solo se borra en `borrador`. Se eliminan los archivos del disco y el registro.
+
+## Enviar
+
+Hace falta al menos un tipo con piezas y al menos un plano.
+
+Al enviar:
+
+- las autorizaciones de tipos y de planos vuelven a `pendiente`;
+- el estado pasa a `enviado`;
+- se avisa al gerente y al supervisor activos de la empresa cliente, en la app Gestión Plus (`forClientApps('gestion')`).
+
+La empresa cliente no ve borradores.
+
+## Autorizar
+
+Con el contrato en `enviado`, la empresa cliente autoriza o rechaza cada plano y cada tipo. El rechazo lleva motivo.
+
+- Si algo queda rechazado, el contrato pasa a `requiere_cambios`.
+- Si todos los planos y todos los tipos quedan autorizados, pasa a `autorizado`.
+- Si todavía hay pendientes y no hay rechazos, sigue en `enviado`.
+
+Fotos y planos de pieza no entran en esa decisión.
+
+Desde `requiere_cambios` la empresa que generó el contrato corrige y vuelve a enviar. El envío limpia las autorizaciones anteriores.
+
+## Completado
+
+El valor `completado` existe en el dominio (filtro y `segment_counts`) para cuando el contrato cierre tras piezas terminadas. En esta entrega **ningún flujo lo asigna todavía**: la lógica de `borrador`, `enviado`, `autorizado` y `requiere_cambios` se mantiene.

@@ -1,0 +1,613 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\UserRoleEnumerate;
+use App\Http\Requests\ControlCalidad\GuardarContratoPiezaRequest;
+use App\Http\Requests\ControlCalidad\RechazarContratoPiezaRequest;
+use App\Http\Requests\ControlCalidad\StoreArchivoContratoPiezaRequest;
+use App\Http\Requests\ControlCalidad\StoreArchivoPiezaContratoRequest;
+use App\Http\Requests\ControlCalidad\VistaPreviaContratoPiezaRequest;
+use App\Http\Resources\ControlCalidad\ContratoPiezaResource;
+use App\Models\ArchivoContratoPieza;
+use App\Models\ContratoPieza;
+use App\Models\ContratoPiezaTipo;
+use App\Models\PiezaContrato;
+use App\Models\Proveedor;
+use App\Models\Role;
+use App\Models\User;
+use App\Models\UserProveedor;
+use App\Notifications\ControlCalidad\ContratoPiezaEnviadoNotification;
+use App\Services\ControlCalidad\ContratoPiezaGeneracionService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+
+class ProveedorContratoPiezaController extends Controller
+{
+    public function __construct(
+        private readonly ContratoPiezaGeneracionService $generacion
+    ) {}
+
+    public function empresas(Request $request, Proveedor $proveedor): JsonResponse
+    {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        $buscar = trim((string) $request->input('search', ''));
+        $query = Proveedor::query()
+            ->where('id', '!=', $proveedor->id)
+            ->orderBy('nombre_comercial');
+
+        if ($buscar !== '') {
+            $query->filter(['search' => $buscar]);
+        }
+
+        $empresas = $query->limit(30)->get(['id', 'nombre_comercial', 'razon_social']);
+
+        return $this->success($empresas, 'Empresas encontradas.');
+    }
+
+    public function vistaPrevia(VistaPreviaContratoPiezaRequest $request, Proveedor $proveedor): JsonResponse
+    {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        return $this->success(
+            ContratoPiezaGeneracionService::expandir($request->validated('tipos')),
+            'Vista previa generada.'
+        );
+    }
+
+    public function index(Request $request, Proveedor $proveedor): JsonResponse
+    {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        $segmento = $request->input('segmento', 'generados');
+        if (! in_array($segmento, ['generados', 'recibidos'], true)) {
+            $segmento = 'generados';
+        }
+
+        $base = $this->consultaSegmento($proveedor, $segmento);
+        $filters = $request->only(ContratoPieza::getFilters());
+        unset($filters['empresa_genera_id'], $filters['empresa_cliente_id']);
+
+        $sortBy = in_array($request->input('sort_by'), ['proyecto', 'estado', 'plazo_estimado', 'created_at'], true)
+            ? (string) $request->input('sort_by')
+            : 'created_at';
+        $order = strtolower((string) $request->input('order', 'desc')) === 'asc' ? 'asc' : 'desc';
+        $perPage = min(max((int) $request->input('per_page', 15), 1), 50);
+
+        $paginator = (clone $base)
+            ->with(ContratoPieza::eagerListado())
+            ->withCount([
+                'tipos',
+                'piezas',
+                'archivos as planos_count' => fn ($query) => $query->where('alcance', ArchivoContratoPieza::ALCANCE_PLANO),
+            ])
+            ->filter($filters)
+            ->orderBy($sortBy, $order)
+            ->paginate($perPage);
+
+        $data = ContratoPiezaResource::collection($paginator)->resolve();
+
+        return $this->paginated(
+            $paginator->setCollection(collect($data)),
+            'Contratos de piezas.',
+            200,
+            ['segment_counts' => $this->conteosSegmento($proveedor, $base)]
+        );
+    }
+
+    public function store(GuardarContratoPiezaRequest $request, Proveedor $proveedor): JsonResponse
+    {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        $datos = $request->validated();
+
+        $contrato = DB::transaction(function () use ($datos, $proveedor, $request) {
+            $contrato = ContratoPieza::query()->create([
+                'empresa_genera_id' => $proveedor->id,
+                'empresa_cliente_id' => (int) $datos['empresa_cliente_id'],
+                'proyecto' => trim($datos['proyecto']),
+                'plazo_estimado' => $datos['plazo_estimado'] ?? null,
+                'estado' => ContratoPieza::ESTADO_BORRADOR,
+                'creado_por_user_id' => $request->user()->id,
+            ]);
+
+            $this->generacion->sincronizarTipos($contrato, $datos['tipos']);
+
+            return $contrato;
+        });
+
+        return $this->success(
+            new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
+            'Contrato guardado.',
+            201
+        );
+    }
+
+    public function show(Request $request, Proveedor $proveedor, ContratoPieza $contrato): JsonResponse
+    {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->visiblePara($proveedor, $contrato)) {
+            return $respuesta;
+        }
+
+        return $this->success(
+            new ContratoPiezaResource($contrato->load(ContratoPieza::eagerLodable())),
+            'Contrato de piezas.'
+        );
+    }
+
+    public function update(GuardarContratoPiezaRequest $request, Proveedor $proveedor, ContratoPieza $contrato): JsonResponse
+    {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->soloQuienGenera($proveedor, $contrato)) {
+            return $respuesta;
+        }
+
+        if (! $contrato->puedeEditar()) {
+            return $this->error('El contrato ya no se puede editar.', null, 422);
+        }
+
+        $datos = $request->validated();
+
+        DB::transaction(function () use ($contrato, $datos) {
+            $contrato->update([
+                'empresa_cliente_id' => (int) $datos['empresa_cliente_id'],
+                'proyecto' => trim($datos['proyecto']),
+                'plazo_estimado' => $datos['plazo_estimado'] ?? null,
+            ]);
+            $this->generacion->sincronizarTipos($contrato, $datos['tipos']);
+        });
+
+        return $this->success(
+            new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
+            'Contrato actualizado.'
+        );
+    }
+
+    public function destroy(Request $request, Proveedor $proveedor, ContratoPieza $contrato): JsonResponse
+    {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->soloQuienGenera($proveedor, $contrato)) {
+            return $respuesta;
+        }
+
+        if ($contrato->estado !== ContratoPieza::ESTADO_BORRADOR) {
+            return $this->error('Solo se puede borrar un contrato en borrador.', null, 422);
+        }
+
+        DB::transaction(function () use ($contrato) {
+            $this->generacion->eliminarArchivos($contrato);
+            $contrato->delete();
+        });
+
+        return $this->success(null, 'Contrato eliminado.');
+    }
+
+    public function enviar(Request $request, Proveedor $proveedor, ContratoPieza $contrato): JsonResponse
+    {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->soloQuienGenera($proveedor, $contrato)) {
+            return $respuesta;
+        }
+
+        if (! $contrato->puedeEnviar()) {
+            return $this->error('El contrato no se puede enviar en su estado actual.', null, 422);
+        }
+
+        $contrato->loadCount([
+            'tipos',
+            'piezas',
+            'archivos as planos_count' => fn ($query) => $query->where('alcance', ArchivoContratoPieza::ALCANCE_PLANO),
+        ]);
+
+        if ((int) $contrato->tipos_count < 1 || (int) $contrato->piezas_count < 1) {
+            return $this->error('El contrato necesita al menos un tipo de pieza con piezas generadas.', null, 422);
+        }
+
+        if ((int) $contrato->planos_count < 1) {
+            return $this->error('El contrato necesita al menos un plano para enviarse.', null, 422);
+        }
+
+        DB::transaction(function () use ($contrato) {
+            $this->generacion->reiniciarAutorizaciones($contrato);
+            $contrato->update(['estado' => ContratoPieza::ESTADO_ENVIADO]);
+        });
+
+        $this->avisarEmpresaCliente($contrato->fresh());
+
+        return $this->success(
+            new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
+            'Contrato enviado.'
+        );
+    }
+
+    public function storeArchivo(
+        StoreArchivoContratoPiezaRequest $request,
+        Proveedor $proveedor,
+        ContratoPieza $contrato
+    ): JsonResponse {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->soloQuienGenera($proveedor, $contrato)) {
+            return $respuesta;
+        }
+
+        if (! $contrato->puedeEditar()) {
+            return $this->error('El contrato ya no admite archivos.', null, 422);
+        }
+
+        $alcance = (string) $request->validated('alcance');
+        $archivo = $request->file('archivo');
+        $ruta = $archivo->store('control-calidad/contratos/'.$contrato->id, 'public');
+
+        $contrato->archivos()->create([
+            'alcance' => $alcance,
+            'nombre' => $archivo->getClientOriginalName(),
+            'ruta' => $ruta,
+            'estado_autorizacion' => $alcance === ArchivoContratoPieza::ALCANCE_PLANO
+                ? ArchivoContratoPieza::AUTORIZACION_PENDIENTE
+                : null,
+        ]);
+
+        return $this->success(
+            new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
+            'Archivo cargado.',
+            201
+        );
+    }
+
+    public function storeArchivoPieza(
+        StoreArchivoPiezaContratoRequest $request,
+        Proveedor $proveedor,
+        ContratoPieza $contrato,
+        PiezaContrato $pieza
+    ): JsonResponse {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->soloQuienGenera($proveedor, $contrato)) {
+            return $respuesta;
+        }
+
+        if ((int) $pieza->contrato_pieza_id !== (int) $contrato->id) {
+            return $this->error('La pieza no pertenece a este contrato.', null, 404);
+        }
+
+        if (! $contrato->puedeEditar()) {
+            return $this->error('El contrato ya no admite archivos.', null, 422);
+        }
+
+        $archivo = $request->file('archivo');
+        $ruta = $archivo->store('control-calidad/contratos/'.$contrato->id.'/piezas/'.$pieza->id, 'public');
+
+        $contrato->archivos()->create([
+            'pieza_contrato_id' => $pieza->id,
+            'alcance' => ArchivoContratoPieza::ALCANCE_PLANO_PIEZA,
+            'nombre' => $archivo->getClientOriginalName(),
+            'ruta' => $ruta,
+        ]);
+
+        return $this->success(
+            new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
+            'Plano de la pieza cargado.',
+            201
+        );
+    }
+
+    public function destroyArchivo(
+        Request $request,
+        Proveedor $proveedor,
+        ContratoPieza $contrato,
+        ArchivoContratoPieza $archivo
+    ): JsonResponse {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->soloQuienGenera($proveedor, $contrato)) {
+            return $respuesta;
+        }
+
+        if ((int) $archivo->contrato_pieza_id !== (int) $contrato->id) {
+            return $this->error('El archivo no pertenece a este contrato.', null, 404);
+        }
+
+        if (! $contrato->puedeEditar()) {
+            return $this->error('El contrato ya no admite quitar archivos.', null, 422);
+        }
+
+        Storage::disk('public')->delete($archivo->ruta);
+        $archivo->delete();
+
+        return $this->success(
+            new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
+            'Archivo eliminado.'
+        );
+    }
+
+    public function autorizarTipo(
+        Request $request,
+        Proveedor $proveedor,
+        ContratoPieza $contrato,
+        ContratoPiezaTipo $tipo
+    ): JsonResponse {
+        return $this->resolverAutorizacionTipo($request, $proveedor, $contrato, $tipo, true, null);
+    }
+
+    public function rechazarTipo(
+        RechazarContratoPiezaRequest $request,
+        Proveedor $proveedor,
+        ContratoPieza $contrato,
+        ContratoPiezaTipo $tipo
+    ): JsonResponse {
+        return $this->resolverAutorizacionTipo(
+            $request,
+            $proveedor,
+            $contrato,
+            $tipo,
+            false,
+            (string) $request->validated('motivo')
+        );
+    }
+
+    public function autorizarArchivo(
+        Request $request,
+        Proveedor $proveedor,
+        ContratoPieza $contrato,
+        ArchivoContratoPieza $archivo
+    ): JsonResponse {
+        return $this->resolverAutorizacionArchivo($request, $proveedor, $contrato, $archivo, true, null);
+    }
+
+    public function rechazarArchivo(
+        RechazarContratoPiezaRequest $request,
+        Proveedor $proveedor,
+        ContratoPieza $contrato,
+        ArchivoContratoPieza $archivo
+    ): JsonResponse {
+        return $this->resolverAutorizacionArchivo(
+            $request,
+            $proveedor,
+            $contrato,
+            $archivo,
+            false,
+            (string) $request->validated('motivo')
+        );
+    }
+
+    private function resolverAutorizacionTipo(
+        Request $request,
+        Proveedor $proveedor,
+        ContratoPieza $contrato,
+        ContratoPiezaTipo $tipo,
+        bool $autoriza,
+        ?string $motivo
+    ): JsonResponse {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->soloCliente($proveedor, $contrato)) {
+            return $respuesta;
+        }
+
+        if ((int) $tipo->contrato_pieza_id !== (int) $contrato->id) {
+            return $this->error('El tipo de pieza no pertenece a este contrato.', null, 404);
+        }
+
+        if ($contrato->estado !== ContratoPieza::ESTADO_ENVIADO) {
+            return $this->error('El contrato no está pendiente de autorización.', null, 422);
+        }
+
+        $tipo->update([
+            'estado_autorizacion' => $autoriza
+                ? ContratoPiezaTipo::AUTORIZACION_AUTORIZADO
+                : ContratoPiezaTipo::AUTORIZACION_RECHAZADO,
+            'autorizado_por_user_id' => $request->user()->id,
+            'autorizado_en' => now(),
+            'motivo_rechazo' => $autoriza ? null : $motivo,
+        ]);
+
+        $this->generacion->recalcularEstado($contrato);
+
+        return $this->success(
+            new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
+            $autoriza ? 'Tipo de pieza autorizado.' : 'Tipo de pieza rechazado.'
+        );
+    }
+
+    private function resolverAutorizacionArchivo(
+        Request $request,
+        Proveedor $proveedor,
+        ContratoPieza $contrato,
+        ArchivoContratoPieza $archivo,
+        bool $autoriza,
+        ?string $motivo
+    ): JsonResponse {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->soloCliente($proveedor, $contrato)) {
+            return $respuesta;
+        }
+
+        if ((int) $archivo->contrato_pieza_id !== (int) $contrato->id) {
+            return $this->error('El archivo no pertenece a este contrato.', null, 404);
+        }
+
+        if (! $archivo->esPlanoDeContrato()) {
+            return $this->error('Solo se autorizan los planos del contrato.', null, 422);
+        }
+
+        if ($contrato->estado !== ContratoPieza::ESTADO_ENVIADO) {
+            return $this->error('El contrato no está pendiente de autorización.', null, 422);
+        }
+
+        $archivo->update([
+            'estado_autorizacion' => $autoriza
+                ? ArchivoContratoPieza::AUTORIZACION_AUTORIZADO
+                : ArchivoContratoPieza::AUTORIZACION_RECHAZADO,
+            'autorizado_por_user_id' => $request->user()->id,
+            'autorizado_en' => now(),
+            'motivo_rechazo' => $autoriza ? null : $motivo,
+        ]);
+
+        $this->generacion->recalcularEstado($contrato);
+
+        return $this->success(
+            new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
+            $autoriza ? 'Plano autorizado.' : 'Plano rechazado.'
+        );
+    }
+
+    private function autorizarOperacion(Request $request, Proveedor $proveedor): ?JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $user || ! $user->tieneAccesoAProveedor((int) $proveedor->id)) {
+            return $this->error('No tienes acceso a esta empresa.', null, 403);
+        }
+
+        $rol = $user->nombreRolEnProveedor((int) $proveedor->id);
+        $permitidos = [
+            UserRoleEnumerate::GERENTE->value,
+            UserRoleEnumerate::SUPERVISOR->value,
+        ];
+
+        if (! in_array($rol, $permitidos, true)) {
+            return $this->error('Solo gerencia y supervisión pueden operar contratos de piezas.', null, 403);
+        }
+
+        return null;
+    }
+
+    private function visiblePara(Proveedor $proveedor, ContratoPieza $contrato): ?JsonResponse
+    {
+        $esGenerador = (int) $contrato->empresa_genera_id === (int) $proveedor->id;
+        $esCliente = (int) $contrato->empresa_cliente_id === (int) $proveedor->id;
+
+        if (! $esGenerador && ! $esCliente) {
+            return $this->error('Contrato no encontrado.', null, 404);
+        }
+
+        if ($esCliente && ! $esGenerador && $contrato->estado === ContratoPieza::ESTADO_BORRADOR) {
+            return $this->error('Contrato no encontrado.', null, 404);
+        }
+
+        return null;
+    }
+
+    private function soloQuienGenera(Proveedor $proveedor, ContratoPieza $contrato): ?JsonResponse
+    {
+        if ((int) $contrato->empresa_genera_id !== (int) $proveedor->id) {
+            return $this->error('Solo la empresa que generó el contrato puede modificarlo.', null, 403);
+        }
+
+        return null;
+    }
+
+    private function soloCliente(Proveedor $proveedor, ContratoPieza $contrato): ?JsonResponse
+    {
+        if ((int) $contrato->empresa_cliente_id !== (int) $proveedor->id) {
+            return $this->error('Solo la empresa cliente puede autorizar este contrato.', null, 403);
+        }
+
+        return null;
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<ContratoPieza>
+     */
+    private function consultaSegmento(Proveedor $proveedor, string $segmento)
+    {
+        $query = ContratoPieza::query();
+
+        if ($segmento === 'recibidos') {
+            return $query
+                ->where('empresa_cliente_id', $proveedor->id)
+                ->where('estado', '!=', ContratoPieza::ESTADO_BORRADOR);
+        }
+
+        return $query->where('empresa_genera_id', $proveedor->id);
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Builder<ContratoPieza>  $segmento
+     * @return array<string, int>
+     */
+    private function conteosSegmento(Proveedor $proveedor, $segmento): array
+    {
+        return [
+            'generados' => ContratoPieza::query()->where('empresa_genera_id', $proveedor->id)->count(),
+            'recibidos' => ContratoPieza::query()
+                ->where('empresa_cliente_id', $proveedor->id)
+                ->where('estado', '!=', ContratoPieza::ESTADO_BORRADOR)
+                ->count(),
+            'borrador' => (clone $segmento)->where('estado', ContratoPieza::ESTADO_BORRADOR)->count(),
+            'enviado' => (clone $segmento)->where('estado', ContratoPieza::ESTADO_ENVIADO)->count(),
+            'autorizado' => (clone $segmento)->where('estado', ContratoPieza::ESTADO_AUTORIZADO)->count(),
+            'requiere_cambios' => (clone $segmento)->where('estado', ContratoPieza::ESTADO_REQUIERE_CAMBIOS)->count(),
+            'completado' => (clone $segmento)->where('estado', ContratoPieza::ESTADO_COMPLETADO)->count(),
+        ];
+    }
+
+    private function avisarEmpresaCliente(ContratoPieza $contrato): void
+    {
+        $roles = Role::query()
+            ->whereIn('nombre', [
+                UserRoleEnumerate::GERENTE->value,
+                UserRoleEnumerate::SUPERVISOR->value,
+            ])
+            ->pluck('id');
+
+        $userIds = UserProveedor::query()
+            ->where('proveedor_id', $contrato->empresa_cliente_id)
+            ->where('activo', true)
+            ->whereIn('role_id', $roles)
+            ->pluck('user_id');
+
+        $usuarios = User::query()->whereIn('id', $userIds)->get();
+
+        if ($usuarios->isEmpty()) {
+            return;
+        }
+
+        try {
+            Notification::send($usuarios, new ContratoPiezaEnviadoNotification($contrato));
+        } catch (\Throwable $exception) {
+            Log::warning('No se pudo avisar el contrato de piezas.', [
+                'contrato_pieza_id' => $contrato->id,
+                'error' => $exception->getMessage(),
+            ]);
+        }
+    }
+}

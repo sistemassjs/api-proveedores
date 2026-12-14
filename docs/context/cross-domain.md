@@ -1,6 +1,6 @@
 ﻿# Relaciones entre dominios
 
-Los tres dominios son **aislados**. Este archivo lista solo lo que existe de verdad. Si no está aquí, **no inventes** un puente.
+Los dominios de negocio son **aislados**. Este archivo lista solo lo que existe de verdad. Si no está aquí, **no inventes** un puente.
 
 ## Resumen
 
@@ -16,6 +16,8 @@ Los tres dominios son **aislados**. Este archivo lista solo lo que existe de ver
 | Cotizaciones ↔ legacy `cotizaciones` | **No** | Entidad Construcc distinta; no reutilizar |
 | SP → Catálogo | **No** | Endpoints de productos bajo `construcc/…` son otro dominio, mismo archivo de rutas |
 | Cualquiera → Plataforma | **Sí** | Auth, `proveedor_id`, roles/usuarios (core), storage, notificaciones infra |
+| Control de calidad → Catálogo / SP / Presupuestos / Cotizaciones | **No** | Contratos de piezas propios. Sin FK a productos, SP, presupuestos ni cotizaciones |
+| Control de calidad → Plataforma | **Sí** | `proveedores` (empresa que genera y empresa cliente), `users`, storage, aviso app `gestion` |
 
 ## Puente Catálogo → Presupuestos (v1)
 
