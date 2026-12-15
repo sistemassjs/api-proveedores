@@ -8,7 +8,7 @@ Shell (`AppStateService`): título **Contratos**. Subtítulos: **Listado**, **Nu
 
 ## Listado
 
-Búsqueda y conteo. Segmentos **Generados** y **Recibidos**. Botón **Nuevo contrato** solo en generados.
+Búsqueda y conteo. Botón **Nuevo contrato**. Generados/Recibidos siguen en la API; en la UI del listado no se muestran (el listado opera sobre generados).
 
 Cada tarjeta: proyecto, la otra empresa, plazo, estado, una barra de piezas terminadas contra las solicitadas, y el conteo de tipos, piezas y planos. El vacío ofrece crear el primero.
 
@@ -26,7 +26,7 @@ Mismo mecanismo que el resto de la app: Driver.js, `guideKey` en `app-sub-header
 | Pasos | `app-proveedores/src/app/@theme/constants/control-calidad-tutorials.config.ts` |
 | Servicio | `app-proveedores/src/app/@core/services/control-calidad-tutorial.service.ts` |
 
-Recorre búsqueda, filtros avanzados, generados/recibidos, pestañas de estado, tarjeta, avance y el botón de nuevo contrato. No abre el panel ni el formulario.
+Recorre búsqueda, filtros avanzados, pestañas de estado, tarjeta, avance y el botón de nuevo contrato. No abre el panel ni el formulario.
 
 ## Formulario
 
