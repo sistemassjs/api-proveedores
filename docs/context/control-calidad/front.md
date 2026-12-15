@@ -34,8 +34,8 @@ Wizard de 4 pasos (mismo payload/API que antes):
 
 1. **Empresa** — buscar y elegir empresa cliente (`GET .../contratos-pieza/empresas?search=`).
 2. **Datos** — proyecto (obligatorio) y plazo estimado (opcional).
-3. **Piezas** — N tipos dinámicos; cada tipo pide nombre, clave base, prefijo de serie, piezas por kit y kits. El total a fabricar del tipo es `kits × piezas_por_kit`. Vista previa con `POST .../vista-previa`.
-4. **Anexos** — planos y fotos. Resumen del contrato.
+3. **Piezas** — listado de tipos (vacío al inicio). **Agregar tipo** abre un subpaso fuera del stepper para capturar nombre, clave, prefijo, piezas por kit, cantidad (kits 1…N) y anexos del tipo (planos/fotos). Al guardar vuelve al listado. Escritorio: tabla con cantidad editable; móvil: cards. Total a fabricar = `kits × piezas_por_kit`. Vista previa con `POST .../vista-previa`.
+4. **Anexos** — planos/fotos generales del contrato (además de los del tipo). Resumen. Para enviar hace falta ≥1 plano en total.
 
 Acciones al final: **Guardar borrador** (`POST` o `PUT`) y **Enviar** (`POST .../enviar`). Enviar pide ≥1 plano. En edición, al guardar se regeneran piezas y se quitan planos de pieza.
 
