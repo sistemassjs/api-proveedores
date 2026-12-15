@@ -12,7 +12,7 @@ Búsqueda y conteo. Botón **Nuevo contrato**. Generados/Recibidos siguen en la 
 
 Cada tarjeta: proyecto, la otra empresa, plazo, estado, una barra de piezas terminadas contra las solicitadas, y el conteo de tipos, piezas y planos. El vacío ofrece crear el primero.
 
-Filtro de estados (pestañas, sin scroll lateral): **Todos**, **En proceso** (`enviado`), **Autorizado**, **Rechazado** (`requiere_cambios`), **Completado**. En cards el label largo de enviado es «En proceso de autorización». `borrador` sigue en la lógica y sale en Todos (generados), sin pestaña propia.
+Filtro de estados (pills tipo NexProv): **Todos**, **En proceso** (`enviado`), **Autorizado**, **Rechazado** (`requiere_cambios`), **Completado**. Escritorio: tabla con cabecera. Móvil: cards. El label largo de enviado en badge es «En proceso de autorización». `borrador` sigue en la lógica y sale en Todos, sin filtro propio. La búsqueda no se modifica.
 
 La búsqueda va en la barra del listado, con el botón de filtros avanzados (plazo desde / hasta). El botón ℹ️ del encabezado abre el tour `contratos-pieza-listado`.
 
