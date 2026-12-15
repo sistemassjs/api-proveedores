@@ -30,25 +30,39 @@ Recorre búsqueda, filtros avanzados, pestañas de estado, tarjeta, avance y el 
 
 ## Formulario
 
-- Proyecto.
-- Empresa cliente: `GET .../contratos-pieza/empresas?search=`.
-- Plazo estimado, opcional.
-- Tipos repetibles: nombre, clave base, piezas por kit, prefijo de serie y kits.
-- Vista previa con `POST .../vista-previa` antes de guardar, para mostrar clave y serie por kit.
-- En cada pieza de esa lista, planos opcionales (después de guardar, con el id de la pieza).
-- Planos del contrato y fotos opcionales.
+Wizard de 4 pasos (mismo payload/API que antes):
 
-Acciones: **Guardar borrador** (`POST` o `PUT`) y **Enviar** (`POST .../enviar`). Enviar pide piezas generadas y al menos un plano.
+1. **Empresa** — buscar y elegir empresa cliente (`GET .../contratos-pieza/empresas?search=`).
+2. **Datos** — proyecto (obligatorio) y plazo estimado (opcional).
+3. **Piezas** — N tipos dinámicos; cada tipo pide nombre, clave base, prefijo de serie, piezas por kit y kits. El total a fabricar del tipo es `kits × piezas_por_kit`. Vista previa con `POST .../vista-previa`.
+4. **Anexos** — planos y fotos. Resumen del contrato.
+
+Acciones al final: **Guardar borrador** (`POST` o `PUT`) y **Enviar** (`POST .../enviar`). Enviar pide ≥1 plano. En edición, al guardar se regeneran piezas y se quitan planos de pieza.
 
 ## Detalle
 
-- Proyecto, las dos empresas, plazo y estado.
-- Avance por tipo y por paquete (kit): contratadas, terminadas, pendientes.
-- Planos y fotos. En cada plano, autorización con usuario, fecha y hora.
-- Piezas agrupadas por tipo y por kit.
-- Si está en borrador o requiere cambios, quien lo generó edita, adjunta o envía.
-- Si está enviado, la empresa cliente autoriza o rechaza cada plano y cada tipo. El rechazo pide motivo.
+Presentación tipo panel NexProv adaptada a Gestión (`#006eff`): cabecera con icono + título, badges, y cards con título en mayúsculas. Responsive: móvil compacto (1 col); ≥768 datos+avance, planos/fotos y tipos en rejilla; escritorio aprovecha el ancho útil con márgenes laterales fijos (sin columna estrecha centrada).
 
-Móvil primero. En el teléfono las piezas van en tarjetas. Desde 768 px el listado usa cuadrícula.
+- **Datos del contrato**: rejilla Genera / Cliente / Plazo / Estado.
+- **Avance general**: cajas contratadas/terminadas/pendientes + barra de piezas fabricadas.
+- **Avance por tipo**: barra y chips por kit.
+- Planos y fotos en filas; planos con badge de autorización.
+- Tipos con datos en rejilla y piezas por kit.
+- Acciones de edición al pie (solo generador en borrador / requiere cambios).
+- Cliente en `enviado`: autoriza o rechaza planos y tipos (rechazo con motivo).
+
+El botón ℹ️ del encabezado abre el tour `contratos-pieza-detalle`.
+
+## Tutorial del detalle
+
+Mismo mecanismo que el listado: Driver.js, `guideKey` en `app-sub-header`, pasos que se omiten si el elemento no está en pantalla (p. ej. acciones solo si se puede editar).
+
+| Pieza | Ruta |
+|-------|------|
+| Clave | `contratos-pieza-detalle` |
+| Pasos | `app-proveedores/src/app/@theme/constants/control-calidad-tutorials.config.ts` |
+| Servicio | `app-proveedores/src/app/@core/services/control-calidad-tutorial.service.ts` |
+
+Recorre cabecera, badges, datos, avance general, avance por tipo, planos, fotos, primer tipo y acciones de edición.
 
 Suscripciones con `takeUntil(destroy$)`. Carga del listado y del detalle con skeleton, sin spinner de página.
