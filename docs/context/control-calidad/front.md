@@ -14,7 +14,7 @@ Cada tarjeta: proyecto, la otra empresa, plazo, estado, una barra de piezas term
 
 Filtro de estados (pills tipo NexProv): **Todos**, **En proceso** (`enviado`), **Autorizado**, **Rechazado** (`requiere_cambios`), **Completado**. Escritorio: tabla con cabecera. Móvil: cards. El label largo de enviado en badge es «En proceso de autorización». `borrador` sigue en la lógica y sale en Todos, sin filtro propio. La búsqueda no se modifica.
 
-La búsqueda va en la barra del listado. Botón de filtros avanzados (rango de plazo estimado): **móvil** abre drawer modal; **escritorio** abre un rail en el margen derecho de la tabla. El panel usa la misma tipografía/card/controles del listado y un calendario (`ion-datetime`) para elegir el rango (1.er toque = inicio, 2.º = fin). El botón ℹ️ del encabezado abre el tour `contratos-pieza-listado`.
+La búsqueda va en la barra del listado. Botón de filtros avanzados: abre el mismo panel lateral que Presupuestos (overlay), con Desde/Hasta de plazo estimado (`ion-input type="date"`) y Aplicar/Limpiar. El botón ℹ️ del encabezado abre el tour `contratos-pieza-listado`.
 
 ## Tutorial del listado
 
@@ -40,21 +40,29 @@ Wizard de 5 pasos en **una sola card** que llena el alto restante (sin scroll de
 
 ## Detalle
 
-Presentación tipo panel NexProv adaptada a Gestión (`#006eff`): cabecera con icono + título, badges, y cards con título en mayúsculas. Responsive: móvil compacto (1 col); ≥768 datos+avance, planos/fotos y tipos en rejilla; escritorio aprovecha el ancho útil con márgenes laterales fijos (sin columna estrecha centrada).
+Pantalla de detalle (Gestión `#006eff`) con scroll de página: **dos cards** separadas.
 
-- **Datos del contrato**: rejilla Genera / Cliente / Plazo / Estado.
-- **Avance general**: cajas contratadas/terminadas/pendientes + barra de piezas fabricadas.
-- **Avance por tipo**: barra y chips por kit.
-- Planos y fotos en filas; planos con badge de autorización.
-- Tipos con datos en rejilla y piezas por kit.
-- Acciones de edición al pie (solo generador en borrador / requiere cambios).
-- Cliente en `enviado`: autoriza o rechaza planos y tipos (rechazo con motivo).
+**Card cabecera:** izquierda `#N` + nombre + plazo en oración; derecha tres anillos (**tipos de pieza**, **piezas a fabricar**, % avance).
+
+**Card panel:** tabs estilo Chrome (sin franja gris vacía) + contenido. Activa fundida con el cuerpo; inactivas con fondo propio. Badge de conteo en Anexos/Piezas.
+
+**Acciones:** Editar / Enviar / Eliminar en el `app-sub-header` (iconos).
+
+**Resumen:**
+- Arriba: **fichas de empresa** (Genera y Cliente) con logo (o iniciales), razón social y contactos con icono (correo, teléfono, dirección, RFC).
+- Abajo: avance por tipo (barras) + donut de avance total.
+
+Móvil: apilado. ≥640: fichas en 2 columnas; barras + donut en fila. ≥1024: márgenes laterales 144px.
+
+`empresa_genera` / `empresa_cliente` en el resource incluyen `logo`, `rfc`, `email`, `telefono`, `direccion_empresa`.
+
+Anexos/Piezas: listados con scroll interno. Acciones de edición en el subheader si el generador puede editar. Cliente en `enviado`: autoriza/rechaza planos y tipos.
 
 El botón ℹ️ del encabezado abre el tour `contratos-pieza-detalle`.
 
 ## Tutorial del detalle
 
-Mismo mecanismo que el listado: Driver.js, `guideKey` en `app-sub-header`, pasos que se omiten si el elemento no está en pantalla (p. ej. acciones solo si se puede editar).
+Mismo mecanismo que el listado: Driver.js, `guideKey` en `app-sub-header`, pasos que se omiten si el elemento no está en pantalla (p. ej. acciones solo si se puede editar; avance por tipo solo si hay datos).
 
 | Pieza | Ruta |
 |-------|------|
@@ -62,6 +70,6 @@ Mismo mecanismo que el listado: Driver.js, `guideKey` en `app-sub-header`, pasos
 | Pasos | `app-proveedores/src/app/@theme/constants/control-calidad-tutorials.config.ts` |
 | Servicio | `app-proveedores/src/app/@core/services/control-calidad-tutorial.service.ts` |
 
-Recorre cabecera, badges, datos, avance general, avance por tipo, planos, fotos, primer tipo y acciones de edición.
+Recorre cabecera, badges, pestañas, datos, empresas, avance general, avance por tipo y acciones de edición (sobre la pestaña Resumen).
 
 Suscripciones con `takeUntil(destroy$)`. Carga del listado y del detalle con skeleton, sin spinner de página.

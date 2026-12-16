@@ -3,6 +3,7 @@
 namespace App\Http\Resources\ControlCalidad;
 
 use App\Models\ArchivoContratoPieza;
+use App\Support\PublicStorageUrl;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -39,14 +40,33 @@ class ContratoPiezaResource extends JsonResource
     }
 
     /**
-     * @return array{id: int, nombre_comercial: ?string, razon_social: ?string}
+     * @return array{
+     *   id: int,
+     *   nombre_comercial: ?string,
+     *   razon_social: ?string,
+     *   logo: ?string,
+     *   rfc: ?string,
+     *   email: ?string,
+     *   telefono: ?string,
+     *   direccion_empresa: ?string
+     * }
      */
     private function empresaResumen(mixed $empresa): array
     {
+        $telefono = trim(implode(' ', array_filter([
+            $empresa->telefono_codigo_pais ?? null,
+            $empresa->telefono ?? null,
+        ])));
+
         return [
             'id' => (int) $empresa->id,
             'nombre_comercial' => $empresa->nombre_comercial,
             'razon_social' => $empresa->razon_social,
+            'logo' => PublicStorageUrl::make($empresa->logo),
+            'rfc' => $empresa->rfc,
+            'email' => $empresa->email,
+            'telefono' => $telefono !== '' ? $telefono : null,
+            'direccion_empresa' => $empresa->direccion_empresa,
         ];
     }
 }
