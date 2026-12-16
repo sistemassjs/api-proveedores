@@ -17,7 +17,7 @@ Requests: `App\Http\Requests\ControlCalidad\`.
 
 | Método | Ruta | Acción |
 |--------|------|--------|
-| `GET` | `/empresas` | Buscar empresa cliente (`search`) |
+| `GET` | `/empresas` | Buscar empresa cliente (`search`, `page`, `per_page`) paginado |
 | `POST` | `/vista-previa` | Claves y series sin guardar |
 | `GET` | `/` | Listado |
 | `POST` | `/` | Crear borrador |

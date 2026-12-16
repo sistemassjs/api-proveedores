@@ -30,14 +30,13 @@ Recorre búsqueda, filtros avanzados, pestañas de estado, tarjeta, avance y el 
 
 ## Formulario
 
-Wizard de 4 pasos (mismo payload/API que antes):
+Wizard de 5 pasos en **una sola card** que llena el alto restante (sin scroll de página; scroll interno solo en listados largos). Stepper arriba, pie con **Cancelar** + «Paso N de 5» y **Anterior** / **Continuar** (en Anexos: **Revisar**). El editor de tipo lleva **Cancelar** / **Guardar tipo** en el pie del panel.
 
-1. **Empresa** — buscar y elegir empresa cliente (`GET .../contratos-pieza/empresas?search=`).
-2. **Datos** — proyecto (obligatorio) y plazo estimado (opcional).
-3. **Piezas** — listado de tipos (vacío al inicio). **Agregar tipo** abre un subpaso fuera del stepper para capturar nombre, clave, prefijo, piezas por kit, cantidad (kits 1…N) y anexos del tipo (planos/fotos). Al guardar vuelve al listado. Escritorio: tabla con cantidad editable; móvil: cards. Total a fabricar = `kits × piezas_por_kit`. Vista previa con `POST .../vista-previa`.
-4. **Anexos** — planos/fotos generales del contrato (además de los del tipo). Resumen. Para enviar hace falta ≥1 plano en total.
-
-Acciones al final: **Guardar borrador** (`POST` o `PUT`) y **Enviar** (`POST .../enviar`). Enviar pide ≥1 plano. En edición, al guardar se regeneran piezas y se quitan planos de pieza.
+1. **Empresa** — listado siempre visible; la seleccionada queda fija arriba del scroll. En edición se carga el listado de la plataforma y se fija la empresa del contrato. Infinite scroll paginado (`GET .../empresas?page&per_page&search`) y filtro search.
+2. **Datos** — cabecera con badge de cliente; grid proyecto + plazo estimado.
+3. **Piezas** — listado de tipos (vacío al inicio). **Agregar tipo** abre un subpaso fuera del stepper para capturar nombre, clave, prefijo, piezas por kit, cantidad (kits 1…N) y anexos del tipo (planos/fotos). Al guardar vuelve al listado. Escritorio: tabla cebra compacta con control **A fabricar** (−/+/input) en la columna final; móvil: cards. Total a fabricar = `kits × piezas_por_kit`. El detalle de piezas generadas se muestra en Revisión (`POST .../vista-previa`).
+4. **Anexos** — planos/fotos generales del contrato (además de los del tipo).
+5. **Revisión** — preview completo (cliente, proyecto, plazo, tipos, piezas generadas, anexos). Aquí: **Guardar borrador** (`POST` o `PUT`) y **Enviar** (`POST .../enviar`). Enviar pide ≥1 plano. En edición, al guardar se regeneran piezas y se quitan planos de pieza.
 
 ## Detalle
 

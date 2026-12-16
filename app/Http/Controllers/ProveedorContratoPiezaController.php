@@ -39,17 +39,21 @@ class ProveedorContratoPiezaController extends Controller
         }
 
         $buscar = trim((string) $request->input('search', ''));
+        $perPage = min(max((int) $request->input('per_page', 20), 1), 50);
+
         $query = Proveedor::query()
             ->where('id', '!=', $proveedor->id)
-            ->orderBy('nombre_comercial');
+            ->orderBy('nombre_comercial')
+            ->select(['id', 'nombre_comercial', 'razon_social']);
 
         if ($buscar !== '') {
             $query->filter(['search' => $buscar]);
         }
 
-        $empresas = $query->limit(30)->get(['id', 'nombre_comercial', 'razon_social']);
-
-        return $this->success($empresas, 'Empresas encontradas.');
+        return $this->paginated(
+            $query->paginate($perPage),
+            'Empresas encontradas.'
+        );
     }
 
     public function vistaPrevia(VistaPreviaContratoPiezaRequest $request, Proveedor $proveedor): JsonResponse
