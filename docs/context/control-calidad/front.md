@@ -14,7 +14,7 @@ Cada tarjeta: proyecto, la otra empresa, plazo, estado, una barra de piezas term
 
 Filtro de estados (pills tipo NexProv): **Todos**, **En proceso** (`enviado`), **Autorizado**, **Rechazado** (`requiere_cambios`), **Completado**. Escritorio: tabla con cabecera. Móvil: cards. El label largo de enviado en badge es «En proceso de autorización». `borrador` sigue en la lógica y sale en Todos, sin filtro propio. La búsqueda no se modifica.
 
-La búsqueda va en la barra del listado, con el botón de filtros avanzados (plazo desde / hasta). El botón ℹ️ del encabezado abre el tour `contratos-pieza-listado`.
+La búsqueda va en la barra del listado. Botón de filtros avanzados (rango de plazo estimado): **móvil** abre drawer modal; **escritorio** abre un rail en el margen derecho de la tabla. El panel usa la misma tipografía/card/controles del listado y un calendario (`ion-datetime`) para elegir el rango (1.er toque = inicio, 2.º = fin). El botón ℹ️ del encabezado abre el tour `contratos-pieza-listado`.
 
 ## Tutorial del listado
 
