@@ -33,7 +33,7 @@ class ProveedorContratoPiezaController extends Controller
         private readonly ContratoPiezaGeneracionService $generacion
     ) {}
 
-    public function empresas(Request $request, Proveedor $proveedor): JsonResponse
+    public function empresas(Request $request, Proveedor $proveedor, Proyecto $proyecto): JsonResponse
     {
         if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
             return $respuesta;
@@ -61,7 +61,7 @@ class ProveedorContratoPiezaController extends Controller
         );
     }
 
-    public function nextFolio(Request $request, Proveedor $proveedor): JsonResponse
+    public function nextFolio(Request $request, Proveedor $proveedor, Proyecto $proyecto): JsonResponse
     {
         if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
             return $respuesta;
@@ -83,7 +83,7 @@ class ProveedorContratoPiezaController extends Controller
         ], 'Siguiente folio del contrato.');
     }
 
-    public function vistaPrevia(VistaPreviaContratoPiezaRequest $request, Proveedor $proveedor): JsonResponse
+    public function vistaPrevia(VistaPreviaContratoPiezaRequest $request, Proveedor $proveedor, Proyecto $proyecto): JsonResponse
     {
         if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
             return $respuesta;
@@ -99,7 +99,7 @@ class ProveedorContratoPiezaController extends Controller
         );
     }
 
-    public function index(Request $request, Proveedor $proveedor): JsonResponse
+    public function index(Request $request, Proveedor $proveedor, Proyecto $proyecto): JsonResponse
     {
         if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
             return $respuesta;
@@ -155,7 +155,7 @@ class ProveedorContratoPiezaController extends Controller
         );
     }
 
-    public function store(GuardarContratoPiezaRequest $request, Proveedor $proveedor): JsonResponse
+    public function store(GuardarContratoPiezaRequest $request, Proveedor $proveedor, Proyecto $proyecto): JsonResponse
     {
         if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
             return $respuesta;
@@ -194,7 +194,7 @@ class ProveedorContratoPiezaController extends Controller
         );
     }
 
-    public function show(Request $request, Proveedor $proveedor, ContratoPieza $contrato): JsonResponse
+    public function show(Request $request, Proveedor $proveedor, Proyecto $proyecto, ContratoPieza $contrato): JsonResponse
     {
         if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
             return $respuesta;
@@ -210,7 +210,7 @@ class ProveedorContratoPiezaController extends Controller
         );
     }
 
-    public function update(GuardarContratoPiezaRequest $request, Proveedor $proveedor, ContratoPieza $contrato): JsonResponse
+    public function update(GuardarContratoPiezaRequest $request, Proveedor $proveedor, Proyecto $proyecto, ContratoPieza $contrato): JsonResponse
     {
         if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
             return $respuesta;
@@ -256,7 +256,7 @@ class ProveedorContratoPiezaController extends Controller
         );
     }
 
-    public function destroy(Request $request, Proveedor $proveedor, ContratoPieza $contrato): JsonResponse
+    public function destroy(Request $request, Proveedor $proveedor, Proyecto $proyecto, ContratoPieza $contrato): JsonResponse
     {
         if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
             return $respuesta;
@@ -278,7 +278,7 @@ class ProveedorContratoPiezaController extends Controller
         return $this->success(null, 'Contrato eliminado.');
     }
 
-    public function enviar(Request $request, Proveedor $proveedor, ContratoPieza $contrato): JsonResponse
+    public function enviar(Request $request, Proveedor $proveedor, Proyecto $proyecto, ContratoPieza $contrato): JsonResponse
     {
         if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
             return $respuesta;
@@ -322,6 +322,7 @@ class ProveedorContratoPiezaController extends Controller
     public function storeArchivo(
         StoreArchivoContratoPiezaRequest $request,
         Proveedor $proveedor,
+        Proyecto $proyecto,
         ContratoPieza $contrato
     ): JsonResponse {
         if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
@@ -359,6 +360,7 @@ class ProveedorContratoPiezaController extends Controller
     public function storeArchivoPieza(
         StoreArchivoPiezaContratoRequest $request,
         Proveedor $proveedor,
+        Proyecto $proyecto,
         ContratoPieza $contrato,
         PiezaContrato $pieza
     ): JsonResponse {
@@ -398,6 +400,7 @@ class ProveedorContratoPiezaController extends Controller
     public function destroyArchivo(
         Request $request,
         Proveedor $proveedor,
+        Proyecto $proyecto,
         ContratoPieza $contrato,
         ArchivoContratoPieza $archivo
     ): JsonResponse {
@@ -429,6 +432,7 @@ class ProveedorContratoPiezaController extends Controller
     public function autorizarTipo(
         Request $request,
         Proveedor $proveedor,
+        Proyecto $proyecto,
         ContratoPieza $contrato,
         ContratoPiezaTipo $tipo
     ): JsonResponse {
@@ -438,6 +442,7 @@ class ProveedorContratoPiezaController extends Controller
     public function rechazarTipo(
         RechazarContratoPiezaRequest $request,
         Proveedor $proveedor,
+        Proyecto $proyecto,
         ContratoPieza $contrato,
         ContratoPiezaTipo $tipo
     ): JsonResponse {
@@ -454,6 +459,7 @@ class ProveedorContratoPiezaController extends Controller
     public function autorizarArchivo(
         Request $request,
         Proveedor $proveedor,
+        Proyecto $proyecto,
         ContratoPieza $contrato,
         ArchivoContratoPieza $archivo
     ): JsonResponse {
@@ -463,6 +469,7 @@ class ProveedorContratoPiezaController extends Controller
     public function rechazarArchivo(
         RechazarContratoPiezaRequest $request,
         Proveedor $proveedor,
+        Proyecto $proyecto,
         ContratoPieza $contrato,
         ArchivoContratoPieza $archivo
     ): JsonResponse {

@@ -56,9 +56,13 @@ CTA **Nuevo contrato** abre el form embebido (`?nuevoContrato=1`). Editar desde 
 
 ## Detalle
 
-Embebido en el mismo panel del proyecto (`?contratoId=:id`). Toolbar local: volver a Contratos + Editar / Enviar / Eliminar (si aplica).
+Embebido en el mismo panel del proyecto (`?contratoId=:id`).
 
-**Card panel:** tabs Resumen / Anexos / Piezas. Cliente en `enviado`: autoriza/rechaza planos y tipos.
+**Subheader del proyecto:** sin back button; breadcrumb clicable (`Proyectos › #id Nombre › Contratos › Detalle`). Acciones **Editar / Enviar / Eliminar** en el slot de acciones del subheader (mismo patrón frosted que el resto de la app), visibles si el generador puede editar.
+
+**Card de datos (compacta):** folio `CTR-###` + nombre; UUID completo (chip); plazo y descripción. Anillos pequeños (tipos / piezas / % avance) a la derecha en desktop y debajo en móvil. Sin badge de estado (el estado vive en el subtítulo del shell).
+
+**Card panel:** tabs Resumen (fichas Genera/Cliente + avance) / Anexos / Piezas. Cliente en `enviado`: autoriza/rechaza planos y tipos.
 
 Deep-link y rutas legacy `…/contratos/detalle/:id` abren el hub con `?contratoId=:id`.
 
