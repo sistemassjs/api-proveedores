@@ -14,10 +14,16 @@ class ProyectoResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'folio' => $this->folio !== null ? (int) $this->folio : null,
+            'folio_etiqueta' => $this->folio !== null ? $this->folioEtiqueta() : null,
             'nombre' => $this->nombre,
+            'clave' => $this->clave,
             'descripcion' => $this->descripcion,
+            'notas_internas' => $this->notas_internas,
             'estado' => $this->estado,
             'plazo_estimado' => $this->plazo_estimado?->format('Y-m-d'),
+            'fecha_inicio' => $this->fecha_inicio?->format('Y-m-d'),
+            'direccion_obra' => $this->direccion_obra,
             'empresa_crea_id' => (int) $this->empresa_crea_id,
             'empresa_crea' => $this->whenLoaded('empresaCrea', fn () => [
                 'id' => (int) $this->empresaCrea->id,

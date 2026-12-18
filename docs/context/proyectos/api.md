@@ -13,9 +13,10 @@ Respuesta `ApiResponse`: `status`, `code`, `message`, `data`, `errors`.
 | Método | Ruta | Acción |
 |--------|------|--------|
 | `GET` | `/` | Listado (creados o donde participa) |
-| `POST` | `/` | Crear (+ participante creador `aceptado`) |
+| `GET` | `/next-folio` | Preview del siguiente folio `PRY-###` de la empresa |
+| `POST` | `/` | Crear (+ participante creador `aceptado`; folio auto si no viene) |
 | `GET` | `/{proyecto}` | Detalle + empresas + conteos |
-| `PUT` | `/{proyecto}` | Editar |
+| `PUT` | `/{proyecto}` | Editar configuración general |
 | `DELETE` | `/{proyecto}` | Eliminar (reglas: ver workflows) |
 | `GET` | `/{proyecto}/empresas-para-invitar` | Buscar empresas candidatas (`search`, `per_page`) |
 | `POST` | `/{proyecto}/invitar` | Body `proveedor_id` → `pendiente` + notificación |
@@ -41,11 +42,18 @@ Detalle en [control-calidad/api.md](../control-calidad/api.md). Path único; no 
 ```json
 {
   "nombre": "Departamentos Carranza: Renovación",
+  "folio": 12,
+  "clave": "CARRANZA-26",
   "descripcion": null,
+  "notas_internas": null,
+  "fecha_inicio": "2026-01-15",
   "plazo_estimado": "2026-12-31",
+  "direccion_obra": "Calle Ejemplo 123, Los Mochis",
   "estado": "activo"
 }
 ```
+
+`folio` opcional al crear (si falta, el API asigna el siguiente de la empresa). `clave` se normaliza a mayúsculas. Respuesta incluye `folio_etiqueta` (`PRY-012`).
 
 ## Invitar / contestar
 

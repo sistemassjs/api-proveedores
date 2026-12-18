@@ -61,12 +61,21 @@ class ProveedorProyectoController extends Controller
         $datos = $request->validated();
 
         $proyecto = DB::transaction(function () use ($datos, $proveedor, $request) {
+            $folio = isset($datos['folio'])
+                ? (int) $datos['folio']
+                : Proyecto::siguienteFolio((int) $proveedor->id);
+
             $proyecto = Proyecto::query()->create([
                 'empresa_crea_id' => $proveedor->id,
+                'folio' => $folio,
                 'nombre' => trim($datos['nombre']),
+                'clave' => $datos['clave'] ?? null,
                 'descripcion' => $datos['descripcion'] ?? null,
+                'notas_internas' => $datos['notas_internas'] ?? null,
                 'estado' => $datos['estado'] ?? Proyecto::ESTADO_ACTIVO,
                 'plazo_estimado' => $datos['plazo_estimado'] ?? null,
+                'fecha_inicio' => $datos['fecha_inicio'] ?? null,
+                'direccion_obra' => $datos['direccion_obra'] ?? null,
                 'creado_por_user_id' => $request->user()->id,
             ]);
 
@@ -118,17 +127,44 @@ class ProveedorProyectoController extends Controller
 
         $datos = $request->validated();
 
-        $proyecto->update([
+        $payload = [
             'nombre' => trim($datos['nombre']),
+            'clave' => $datos['clave'] ?? null,
             'descripcion' => $datos['descripcion'] ?? null,
+            'notas_internas' => $datos['notas_internas'] ?? null,
             'plazo_estimado' => $datos['plazo_estimado'] ?? null,
+            'fecha_inicio' => $datos['fecha_inicio'] ?? null,
+            'direccion_obra' => $datos['direccion_obra'] ?? null,
             'estado' => $datos['estado'] ?? $proyecto->estado,
-        ]);
+        ];
+
+        if (array_key_exists('folio', $datos) && $datos['folio'] !== null) {
+            $payload['folio'] = (int) $datos['folio'];
+        }
+
+        $proyecto->update($payload);
 
         return $this->success(
             new ProyectoResource($proyecto->fresh([...Proyecto::eagerLodable()])->loadCount('contratosPieza')),
             'Proyecto actualizado.'
         );
+    }
+
+    public function nextFolio(Request $request, Proveedor $proveedor): JsonResponse
+    {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        $folio = (int) Proyecto::query()
+            ->where('empresa_crea_id', $proveedor->id)
+            ->max('folio') + 1;
+        $etiqueta = 'PRY-'.str_pad((string) $folio, 3, '0', STR_PAD_LEFT);
+
+        return $this->success([
+            'folio' => $folio,
+            'folio_etiqueta' => $etiqueta,
+        ], 'Siguiente folio del proyecto.');
     }
 
     public function destroy(Request $request, Proveedor $proveedor, Proyecto $proyecto): JsonResponse

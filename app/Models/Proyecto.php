@@ -20,17 +20,24 @@ class Proyecto extends BaseModel
 
     protected $fillable = [
         'empresa_crea_id',
+        'folio',
         'nombre',
+        'clave',
         'descripcion',
+        'notas_internas',
         'estado',
         'plazo_estimado',
+        'fecha_inicio',
+        'direccion_obra',
         'creado_por_user_id',
     ];
 
     protected $casts = [
         'empresa_crea_id' => 'integer',
+        'folio' => 'integer',
         'creado_por_user_id' => 'integer',
         'plazo_estimado' => 'date',
+        'fecha_inicio' => 'date',
     ];
 
     protected static $filters = [
@@ -82,7 +89,32 @@ class Proyecto extends BaseModel
     {
         $term = trim((string) $value);
 
-        return $query->where('nombre', 'like', '%'.$term.'%');
+        return $query->where(function ($q) use ($term) {
+            $q->where('nombre', 'like', '%'.$term.'%')
+                ->orWhere('clave', 'like', '%'.$term.'%')
+                ->orWhere('folio', 'like', '%'.$term.'%')
+                ->orWhere('direccion_obra', 'like', '%'.$term.'%');
+        });
+    }
+
+    /**
+     * Siguiente folio consecutivo de la empresa creadora (bloqueo de fila en transacción).
+     */
+    public static function siguienteFolio(int $empresaCreaId): int
+    {
+        $max = (int) static::query()
+            ->where('empresa_crea_id', $empresaCreaId)
+            ->lockForUpdate()
+            ->max('folio');
+
+        return $max + 1;
+    }
+
+    public function folioEtiqueta(): string
+    {
+        $folio = (int) ($this->folio ?? 0);
+
+        return 'PRY-'.str_pad((string) $folio, 3, '0', STR_PAD_LEFT);
     }
 
     /**

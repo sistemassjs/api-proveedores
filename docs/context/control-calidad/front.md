@@ -26,7 +26,7 @@ Ver también [proyectos/front.md](../proyectos/front.md). Implementación UI: ch
 
 ## Listado
 
-Embebido en el panel del proyecto (junto a «En este proyecto»). Búsqueda y conteo. Botón **Nuevo contrato**. Generados/Recibidos siguen en la API; en la UI del listado no se muestran (el listado opera sobre generados).
+Embebido en el panel del proyecto (junto a «En este proyecto»). Búsqueda y conteo. Botón **Nuevo contrato**. Un solo listado: une generados y recibidos del proyecto (sin filtro de segmento en UI).
 
 Cada tarjeta: folio `CTR-###` / nombre, detalle (tipos/piezas), plazo, estado y barra de avance. El vacío ofrece crear el primero **en este proyecto**.
 

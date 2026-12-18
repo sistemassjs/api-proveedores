@@ -8,20 +8,21 @@ Menú **Proyectos** (gerente / supervisor). Entrada principal a contratos/QC.
 
 ## Listado
 
-Cards/tabla: nombre, estado, conteo de contratos, empresas. Buscar por nombre. CTA Nuevo proyecto en el subheader (`subheader-icon-btn--add`). Botón ℹ️ → tour `proyectos-listado` (busca, filtros, estados, card y acción + por separado).
+Cards/tabla: folio `PRY-###`, nombre, estado, conteo de contratos, empresas. Buscar por nombre/clave/folio. CTA Nuevo proyecto en el subheader (`subheader-icon-btn--add`). Botón ℹ️ → tour `proyectos-listado`.
 
 ## Formulario
 
-Alta de proyecto. Guardar también en el subheader (icono save). Botón ℹ️ → tour `proyectos-formulario` (campos + Cancelar + Guardar cuerpo + Guardar subheader, cada uno un paso).
+Alta de proyecto (nombre, descripción, plazo). Folio y resto de datos maestros se completan en **Configuración**. Guardar también en el subheader. Botón ℹ️ → tour `proyectos-formulario`.
 
 ## Detalle = espacio
 
-Cabecera con nombre del proyecto (contexto visible solo aquí). Subheader sin back; breadcrumb clicable; acciones contextuales (invitar / + contrato / editar-enviar-eliminar del contrato). Botón ℹ️ según vista:
+Cabecera con nombre del proyecto (contexto visible solo aquí). Subheader sin back; breadcrumb clicable; acciones contextuales. Botón ℹ️ según vista:
 
 | Vista | `guideKey` |
 |-------|------------|
 | Empresas | `proyectos-empresas` |
 | Calidad | `proyectos-calidad` |
+| Configuración | `proyectos-configuracion` |
 | Contratos (listado) | `contratos-pieza-listado` |
 | Contratos (formulario) | `contratos-pieza-formulario` |
 | Contratos (detalle) | `contratos-pieza-detalle` |
@@ -30,39 +31,45 @@ Apartados:
 
 | Apartado | MVP |
 |----------|-----|
+| Empresas | Participantes + invitaciones |
 | Contratos | Listado + alta bajo este proyecto |
 | Control de calidad | Mismo flujo / tab hacia contratos |
+| Configuración | Datos generales del proyecto |
 | Presupuestos | Placeholder |
 | SPP | Placeholder |
 
-Invitar empresa (modal de búsqueda → `empresas-para-invitar` + `invitar`). Apartado Empresas: fichas con logo, nombre/razón social, RFC, representante, correo, teléfono y dirección (sin badge de estado de invitación; la creadora se marca en el encabezado). Grupo de participantes y «Invitaciones pendientes» (cancelar). Si la empresa activa tiene invitación pendiente, banner para contestar. Reinvitar desde filas `rechazado`.
+### Configuración general
+
+Primera opción del menú. Panel de formulario sin tabs ni card resumen. Controles compactos tipo presupuestos (labels arriba en gris tenue, icono + input). Folio muestra `folio_etiqueta` (PRY-###); el número se guarda en `folio`. Fechas con selector ion-datetime (popover) como en info general de ppts. Descripción/notas con auto-crecimiento y contador. Estado del formulario oculto por ahora (se conserva el valor al guardar). Guardar en el subheader.
+
+Campos: folio (`PRY-###` auto o manual), clave, nombre, descripción, fecha inicio, plazo, dirección de obra, estado, notas internas.
+
+Editable si participación `aceptado` (o creadora). `PUT …/proyectos/{id}`.
+
+Invitar empresa (modal → `empresas-para-invitar` + `invitar`). Apartado Empresas: fichas con logo y datos de contacto; pendientes (cancelar); reinvitar rechazadas. Banner si la empresa activa tiene invitación pendiente.
 
 Salir = volver al listado o menú (sin modo sticky global).
 
 ## Tutoriales
 
-Mismo mecanismo que el resto de la app: Driver.js, `guideKey` en `app-sub-header`, **un paso por elemento / acción**; los que no estén en el DOM se omiten.
+Driver.js, `guideKey` en `app-sub-header`, **un paso por elemento / acción**; omitidos si no están visibles.
 
 | Clave | Alcance |
 |-------|---------|
-| `proyectos-listado` | búsqueda, filtros, KPIs estado, card, + nuevo |
-| `proyectos-formulario` | nombre, descripción, plazo, cancelar, guardar (cuerpo y subheader) |
-| `proyectos-empresas` | breadcrumb, menú, invitar, fichas (logo/meta), reinvitar, pendientes, cancelar invitación |
-| `proyectos-calidad` | breadcrumb, menú, vacío calidad, ir a contratos |
+| `proyectos-listado` | búsqueda, filtros, KPIs, card, + |
+| `proyectos-formulario` | campos alta + cancelar/guardar |
+| `proyectos-empresas` | menú, invitar, fichas, pendientes |
+| `proyectos-calidad` | vacío calidad → contratos |
+| `proyectos-configuracion` | folio, clave, obra, estado, notas, guardar |
 | `contratos-pieza-*` | ver [control-calidad/front.md](../control-calidad/front.md) |
-
-Implementación:
 
 | Pieza | Ruta |
 |-------|------|
 | Claves / pasos | `app-proveedores/src/app/@theme/constants/proyectos-tutorials.config.ts` |
 | Servicio | `app-proveedores/src/app/@core/services/proyecto-tutorial.service.ts` |
-| Marcadores | `data-tour="proyectos-…"` / `contratos-…` |
 
 ## Contratos
 
-Listado, alta, edición y detalle viven **embebidos** en el detalle del proyecto (`/pages/proveedor/proyectos/:proyectoId` + query `nuevoContrato` / `editarContrato` / `contratoId`). Las rutas legacy `…/contratos/…` redirigen al hub.
-
-Sin campo texto “nombre de proyecto” en el formulario del contrato: el contexto es la ruta / el shell del proyecto.
+Listado, alta, edición y detalle **embebidos** en el detalle del proyecto. Rutas legacy redirigen al hub.
 
 Detalle en [control-calidad/front.md](../control-calidad/front.md).

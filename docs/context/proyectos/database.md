@@ -12,15 +12,20 @@
 | Columna | Notas |
 |---------|--------|
 | `empresa_crea_id` | FK `proveedores`. Quién creó el registro. `restrictOnDelete` |
+| `folio` | Entero consecutivo por `empresa_crea_id` (único compuesto). Etiqueta API `PRY-001`. Auto al crear; editable manual |
 | `nombre` | Texto, máx. 160 |
+| `clave` | Nullable, máx. 64. Código corto (A-Z, 0-9, `._-`). Único por empresa creadora cuando no es null |
 | `descripcion` | Nullable, text |
+| `notas_internas` | Nullable, text. Notas del equipo (no sustituyen descripción) |
 | `estado` | `activo` \| `cerrado` (default `activo`) |
 | `plazo_estimado` | Fecha, nullable |
+| `fecha_inicio` | Fecha, nullable |
+| `direccion_obra` | Nullable, máx. 500 |
 | `creado_por_user_id` | FK `users`, nullable |
 
 Relaciones: `empresaCrea`, `creadoPor`, `empresas` (`ProyectoEmpresa`), `contratosPieza` (contratos del dominio QC; tabla actual `contratos_pieza`).
 
-Filtros listado: `search` (nombre), `estado`.
+Filtros listado: `search` (nombre, clave, folio, dirección), `estado`.
 
 ## ProyectoEmpresa
 

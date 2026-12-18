@@ -538,6 +538,7 @@ Route::prefix('proveedores')
             ->middleware(['proveedor.access'])
             ->group(function () {
                 Route::get('/', [ProveedorProyectoController::class, 'index']);
+                Route::get('/next-folio', [ProveedorProyectoController::class, 'nextFolio']);
                 Route::post('/', [ProveedorProyectoController::class, 'store']);
                 Route::get('/{proyecto}', [ProveedorProyectoController::class, 'show']);
                 Route::put('/{proyecto}', [ProveedorProyectoController::class, 'update']);
