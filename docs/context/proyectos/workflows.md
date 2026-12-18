@@ -14,6 +14,12 @@
 4. Notificación a gerente/supervisor de la empresa invitada (app `gestion`; deep-link al detalle).
 5. Si el estado era `rechazado`, `invitar` de nuevo lo deja en `pendiente` (reinvitar).
 
+## Cancelar invitación
+
+1. Una empresa participante `aceptado` cancela una invitación aún `pendiente` (`proveedor_id` de la invitada).
+2. Se elimina el registro en `proyecto_empresas`.
+3. La empresa vuelve a aparecer en `empresas-para-invitar`.
+
 ## Contestar
 
 1. La empresa invitada (ruta `{proveedor}` = ella) contesta con `aceptar: true|false` desde el detalle (banner) o API.

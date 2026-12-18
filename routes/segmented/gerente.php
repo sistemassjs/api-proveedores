@@ -544,6 +544,7 @@ Route::prefix('proveedores')
                 Route::delete('/{proyecto}', [ProveedorProyectoController::class, 'destroy']);
                 Route::get('/{proyecto}/empresas-para-invitar', [ProveedorProyectoController::class, 'empresasParaInvitar']);
                 Route::post('/{proyecto}/invitar', [ProveedorProyectoController::class, 'invitar']);
+                Route::post('/{proyecto}/cancelar-invitacion', [ProveedorProyectoController::class, 'cancelarInvitacion']);
                 Route::post('/{proyecto}/contestar', [ProveedorProyectoController::class, 'contestar']);
 
                 /**

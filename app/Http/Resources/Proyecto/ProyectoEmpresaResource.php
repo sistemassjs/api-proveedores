@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Proyecto;
 
+use App\Support\PublicStorageUrl;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -23,6 +24,7 @@ class ProyectoEmpresaResource extends JsonResource
                 'id' => (int) $this->proveedor->id,
                 'nombre_comercial' => $this->proveedor->nombre_comercial,
                 'razon_social' => $this->proveedor->razon_social,
+                'logo' => PublicStorageUrl::make($this->proveedor->logo),
                 'rfc' => $this->proveedor->rfc,
                 'email' => $this->proveedor->email,
                 'telefono' => $this->proveedor->telefono,

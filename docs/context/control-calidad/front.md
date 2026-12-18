@@ -41,7 +41,7 @@ Recorre búsqueda, filtros avanzados, pestañas de estado, tarjeta, avance y el 
 
 **Una sola pantalla**, embebida en el detalle del proyecto (panel de contenido junto a «En este proyecto»). No sale del contexto: hero + menú lateral/tabs del proyecto se mantienen. Contraparte desde empresas aceptadas del proyecto (sin paso de empresa).
 
-Secciones en el mismo scroll: **Contexto** (nombre del proyecto + fichas Genera/Cliente con representante) → **Datos** (plazo) → **Tipos de pieza** → **Anexos globales** → **Resumen** compacto. En escritorio, Datos y Anexos van en dos columnas. Pie fijo: **Cancelar** / **Guardar borrador** / **Enviar** (≥1 plano). El editor de tipo es un panel interno (**Cancelar** / **Guardar tipo**).
+Secciones en el mismo scroll (layout **vertical**): **Contexto** (fichas Genera/Cliente con logo, contacto e edición del representante de la empresa que genera) → **Datos** (UUID, plazo, descripción) → **Tipos de pieza** → **Anexos globales** → **Resumen** compacto. Pie fijo: **Cancelar** / **Guardar borrador** / **Enviar** (≥1 plano). El editor de tipo es un panel interno (**Cancelar** / **Guardar tipo**).
 
 **Anexos:** solo a nivel contrato. **Planos** (autorizables por el cliente; obligatorios para enviar) y **Fotos** (referencia; no se autorizan). No hay anexos “por tipo” en el alta (antes confundían porque la API los guardaba como globales).
 

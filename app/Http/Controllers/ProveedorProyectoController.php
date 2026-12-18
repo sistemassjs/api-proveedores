@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRoleEnumerate;
+use App\Http\Requests\Proyecto\CancelarInvitacionProyectoRequest;
 use App\Http\Requests\Proyecto\ContestarProyectoRequest;
 use App\Http\Requests\Proyecto\GuardarProyectoRequest;
 use App\Http\Requests\Proyecto\InvitarProyectoRequest;
@@ -227,6 +228,39 @@ class ProveedorProyectoController extends Controller
         return $this->success(
             new ProyectoResource($proyecto->fresh(Proyecto::eagerLodable())->loadCount('contratosPieza')),
             'Invitación enviada.'
+        );
+    }
+
+    public function cancelarInvitacion(
+        CancelarInvitacionProyectoRequest $request,
+        Proveedor $proveedor,
+        Proyecto $proyecto
+    ): JsonResponse {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->soloParticipanteAceptado($proveedor, $proyecto)) {
+            return $respuesta;
+        }
+
+        $invitadoId = (int) $request->validated('proveedor_id');
+
+        $participacion = ProyectoEmpresa::query()
+            ->where('proyecto_id', $proyecto->id)
+            ->where('proveedor_id', $invitadoId)
+            ->where('estado', ProyectoEmpresa::ESTADO_PENDIENTE)
+            ->first();
+
+        if (! $participacion) {
+            return $this->error('No hay una invitación pendiente para esa empresa.', null, 422);
+        }
+
+        $participacion->delete();
+
+        return $this->success(
+            new ProyectoResource($proyecto->fresh(Proyecto::eagerLodable())->loadCount('contratosPieza')),
+            'Invitación cancelada.'
         );
     }
 

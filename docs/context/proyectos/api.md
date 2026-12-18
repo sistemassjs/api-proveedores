@@ -19,6 +19,7 @@ Respuesta `ApiResponse`: `status`, `code`, `message`, `data`, `errors`.
 | `DELETE` | `/{proyecto}` | Eliminar (reglas: ver workflows) |
 | `GET` | `/{proyecto}/empresas-para-invitar` | Buscar empresas candidatas (`search`, `per_page`) |
 | `POST` | `/{proyecto}/invitar` | Body `proveedor_id` → `pendiente` + notificación |
+| `POST` | `/{proyecto}/cancelar-invitacion` | Body `proveedor_id` → elimina participación `pendiente` |
 | `POST` | `/{proyecto}/contestar` | Body `aceptar` bool → `aceptado` / `rechazado` |
 
 `{proveedor}` = empresa con la que opera el usuario. Invitar y contestar usan esa identidad.
@@ -55,3 +56,11 @@ Detalle en [control-calidad/api.md](../control-calidad/api.md). Path único; no 
 ```json
 { "aceptar": true }
 ```
+
+Cancelar invitación (misma forma que invitar):
+
+```json
+{ "proveedor_id": 20 }
+```
+
+Solo si está `pendiente`. Borra el vínculo; se puede volver a invitar.
