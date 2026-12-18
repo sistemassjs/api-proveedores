@@ -32,15 +32,20 @@ Cada tarjeta: folio `CTR-###` / nombre, detalle (tipos/piezas), plazo, estado y 
 
 Filtro de estados (pills): **Todos**, **Enviado**, **Autorizado**, **Rechazado** (`requiere_cambios`), **Completado**. Escritorio: tabla con cabecera. Móvil: cards. `borrador` sale en Todos, sin filtro propio.
 
-La búsqueda va en la barra del listado. El botón ℹ️ del encabezado abre el tour `contratos-pieza-listado` (en la ruta legacy; en hub el tour puede vivir en el sub-header del proyecto).
+La búsqueda va en la barra del listado. El botón ℹ️ del subheader del proyecto (hub) abre el tour `contratos-pieza-listado` cuando la vista embebida es el listado.
 
-## Tutorial del listado
+## Tutoriales
 
-Mismo mecanismo que el resto de la app: Driver.js, `guideKey` en `app-sub-header`, pasos que se omiten si el elemento no está en pantalla.
+Mismo mecanismo que el resto de la app: Driver.js, `guideKey` en `app-sub-header`, **un paso por elemento / acción**; se omiten si no están visibles.
+
+| Clave | Alcance |
+|-------|---------|
+| `contratos-pieza-listado` | búsqueda, filtros, estados, card, avance, + nuevo |
+| `contratos-pieza-formulario` | contexto, datos, piezas, anexos, resumen, Cancelar / Borrador / Enviar |
+| `contratos-pieza-detalle` | datos, tabs, empresas, avance, planos, fotos, tipo + Editar / Enviar / Eliminar (cada botón un paso) |
 
 | Pieza | Ruta |
 |-------|------|
-| Clave | `contratos-pieza-listado` |
 | Pasos | `app-proveedores/src/app/@theme/constants/control-calidad-tutorials.config.ts` |
 | Servicio | `app-proveedores/src/app/@core/services/control-calidad-tutorial.service.ts` |
 
@@ -65,12 +70,5 @@ Embebido en el mismo panel del proyecto (`?contratoId=:id`).
 **Card panel:** tabs Resumen (fichas Genera/Cliente + avance) / Anexos / Piezas. Cliente en `enviado`: autoriza/rechaza planos y tipos.
 
 Deep-link y rutas legacy `…/contratos/detalle/:id` abren el hub con `?contratoId=:id`.
-
-## Tutorial del detalle
-
-| Pieza | Ruta |
-|-------|------|
-| Clave | `contratos-pieza-detalle` |
-| Pasos | `app-proveedores/src/app/@theme/constants/control-calidad-tutorials.config.ts` |
 
 Suscripciones con `takeUntil(destroy$)`. Carga del listado y del detalle con skeleton, sin spinner de página.
