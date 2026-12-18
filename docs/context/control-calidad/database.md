@@ -21,7 +21,9 @@ Contenedor: [proyectos/database.md](../proyectos/database.md).
 |---------|--------|
 | `proyecto_id` | FK `proyectos`. **Obligatorio**. `restrictOnDelete` |
 | `empresa_genera_id` | FK `proveedores`. Quien crea el contrato. `restrictOnDelete` |
+| `uuid` | UUID único (se genera al crear) |
 | `empresa_cliente_id` | FK `proveedores`. Otra empresa. `restrictOnDelete` |
+| `descripcion` | Texto, nullable |
 | `plazo_estimado` | Fecha, nullable |
 | `estado` | `borrador` \| `enviado` \| `autorizado` \| `requiere_cambios` \| `completado` |
 | `creado_por_user_id` | FK `users`, nullable |
@@ -44,14 +46,12 @@ La cantidad contratada no es columna: es el conteo de `piezas_contrato`.
 | `orden` | Orden del formulario |
 | `nombre` | Tipo de pieza |
 | `clave_base` | Sin consecutivo. Ej. `mnt-190-20430` |
-| `piezas_por_kit` | 1–99. Tope del consecutivo |
-| `prefijo_serie` | Lo indica la empresa. Ej. `sjs` |
+| `cantidad` | Entero ≥1. Piezas a generar (1…N) |
+| `unidad_medida` | Snapshot texto (ej. `Pieza`, `Metro`). Sin FK a catálogo |
 | `estado_autorizacion` | `pendiente` \| `autorizado` \| `rechazado` |
 | `autorizado_por_user_id` | Usuario de la empresa cliente |
 | `autorizado_en` | Fecha y hora |
 | `motivo_rechazo` | Obligatorio al rechazar |
-
-Los kits no se guardan en el tipo. Salen de `piezas_contrato.numero_kit`.
 
 ## PiezaContrato
 
@@ -60,10 +60,10 @@ Los kits no se guardan en el tipo. Salen de `piezas_contrato.numero_kit`.
 | `contrato_pieza_id` | Cascade |
 | `contrato_pieza_tipo_id` | Cascade |
 | `orden` | Orden de generación |
-| `numero_kit` | Paquete |
-| `consecutivo` | 1, 2, 3… Se muestra a dos dígitos |
+| `numero_kit` | Legacy; siempre `1` en generación actual |
+| `consecutivo` | 1…cantidad |
 | `clave` | `{clave_base}-{consecutivo}` |
-| `serie` | `{prefijo}-{numero_kit}-{consecutivo}` |
+| `serie` | Igual a `clave` (única por contrato; `clave_base` no se repite entre tipos) |
 
 Única por `(contrato_pieza_id, serie)`.
 

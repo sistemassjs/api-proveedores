@@ -10,25 +10,22 @@ use Illuminate\Support\Facades\Storage;
 class ContratoPiezaGeneracionService
 {
     /**
-     * @param  list<array{nombre: string, clave_base: string, piezas_por_kit: int, prefijo_serie: string, kits: list<int>}>  $tipos
+     * @param  list<array{nombre: string, clave_base: string, cantidad: int, unidad_medida: string}>  $tipos
      */
     public static function validarSeries(array $tipos): ?string
     {
         $vistas = [];
 
         foreach ($tipos as $tipo) {
-            $prefijo = trim((string) ($tipo['prefijo_serie'] ?? ''));
-            $kits = array_map('intval', $tipo['kits'] ?? []);
-            $piezasPorKit = (int) ($tipo['piezas_por_kit'] ?? 0);
+            $claveBase = trim((string) ($tipo['clave_base'] ?? ''));
+            $cantidad = (int) ($tipo['cantidad'] ?? 0);
 
-            foreach ($kits as $kit) {
-                for ($consecutivo = 1; $consecutivo <= $piezasPorKit; $consecutivo++) {
-                    $serie = self::serie($prefijo, $kit, $consecutivo);
-                    if (isset($vistas[$serie])) {
-                        return 'La serie '.$serie.' se repite en el contrato.';
-                    }
-                    $vistas[$serie] = true;
+            for ($consecutivo = 1; $consecutivo <= $cantidad; $consecutivo++) {
+                $serie = self::serie($claveBase, $consecutivo);
+                if (isset($vistas[$serie])) {
+                    return 'La serie '.$serie.' se repite en el contrato.';
                 }
+                $vistas[$serie] = true;
             }
         }
 
@@ -36,8 +33,8 @@ class ContratoPiezaGeneracionService
     }
 
     /**
-     * @param  list<array{nombre: string, clave_base: string, piezas_por_kit: int, prefijo_serie: string, kits: list<int>}>  $tipos
-     * @return list<array{nombre: string, clave_base: string, piezas_por_kit: int, prefijo_serie: string, kits: list<int>, orden: int, piezas: list<array{orden: int, numero_kit: int, consecutivo: int, clave: string, serie: string}>}>
+     * @param  list<array{nombre: string, clave_base: string, cantidad: int, unidad_medida: string}>  $tipos
+     * @return list<array{nombre: string, clave_base: string, cantidad: int, unidad_medida: string, orden: int, piezas: list<array{orden: int, numero_kit: int, consecutivo: int, clave: string, serie: string}>}>
      */
     public static function expandir(array $tipos): array
     {
@@ -46,31 +43,27 @@ class ContratoPiezaGeneracionService
 
         foreach (array_values($tipos) as $indice => $tipo) {
             $claveBase = trim((string) $tipo['clave_base']);
-            $prefijo = trim((string) $tipo['prefijo_serie']);
-            $piezasPorKit = (int) $tipo['piezas_por_kit'];
-            $kits = array_values(array_map('intval', $tipo['kits']));
+            $cantidad = (int) $tipo['cantidad'];
+            $unidad = trim((string) ($tipo['unidad_medida'] ?? 'Pieza'));
             $piezas = [];
 
-            foreach ($kits as $kit) {
-                for ($consecutivo = 1; $consecutivo <= $piezasPorKit; $consecutivo++) {
-                    $ordenPieza++;
-                    $piezas[] = [
-                        'orden' => $ordenPieza,
-                        'numero_kit' => $kit,
-                        'consecutivo' => $consecutivo,
-                        'clave' => self::clave($claveBase, $consecutivo),
-                        'serie' => self::serie($prefijo, $kit, $consecutivo),
-                    ];
-                }
+            for ($consecutivo = 1; $consecutivo <= $cantidad; $consecutivo++) {
+                $ordenPieza++;
+                $piezas[] = [
+                    'orden' => $ordenPieza,
+                    'numero_kit' => 1,
+                    'consecutivo' => $consecutivo,
+                    'clave' => self::clave($claveBase, $consecutivo, $cantidad),
+                    'serie' => self::serie($claveBase, $consecutivo, $cantidad),
+                ];
             }
 
             $bloques[] = [
                 'orden' => $indice + 1,
                 'nombre' => trim((string) $tipo['nombre']),
                 'clave_base' => $claveBase,
-                'piezas_por_kit' => $piezasPorKit,
-                'prefijo_serie' => $prefijo,
-                'kits' => $kits,
+                'cantidad' => $cantidad,
+                'unidad_medida' => $unidad !== '' ? $unidad : 'Pieza',
                 'piezas' => $piezas,
             ];
         }
@@ -79,7 +72,7 @@ class ContratoPiezaGeneracionService
     }
 
     /**
-     * @param  list<array{nombre: string, clave_base: string, piezas_por_kit: int, prefijo_serie: string, kits: list<int>}>  $tipos
+     * @param  list<array{nombre: string, clave_base: string, cantidad: int, unidad_medida: string}>  $tipos
      */
     public function sincronizarTipos(ContratoPieza $contrato, array $tipos): void
     {
@@ -96,8 +89,8 @@ class ContratoPiezaGeneracionService
                 'orden' => $bloque['orden'],
                 'nombre' => $bloque['nombre'],
                 'clave_base' => $bloque['clave_base'],
-                'piezas_por_kit' => $bloque['piezas_por_kit'],
-                'prefijo_serie' => $bloque['prefijo_serie'],
+                'cantidad' => $bloque['cantidad'],
+                'unidad_medida' => $bloque['unidad_medida'],
                 'estado_autorizacion' => ContratoPiezaTipo::AUTORIZACION_PENDIENTE,
             ]);
 
@@ -178,19 +171,21 @@ class ContratoPiezaGeneracionService
         }
     }
 
-    public static function consecutivoVisible(int $consecutivo): string
+    public static function consecutivoVisible(int $consecutivo, int $cantidad = 99): string
     {
-        return str_pad((string) $consecutivo, 2, '0', STR_PAD_LEFT);
+        $ancho = max(2, strlen((string) max(1, $cantidad)));
+
+        return str_pad((string) $consecutivo, $ancho, '0', STR_PAD_LEFT);
     }
 
-    public static function clave(string $claveBase, int $consecutivo): string
+    public static function clave(string $claveBase, int $consecutivo, int $cantidad = 99): string
     {
-        return trim($claveBase).'-'.self::consecutivoVisible($consecutivo);
+        return trim($claveBase).'-'.self::consecutivoVisible($consecutivo, $cantidad);
     }
 
-    public static function serie(string $prefijo, int $kit, int $consecutivo): string
+    public static function serie(string $claveBase, int $consecutivo, int $cantidad = 99): string
     {
-        return trim($prefijo).'-'.$kit.'-'.self::consecutivoVisible($consecutivo);
+        return self::clave($claveBase, $consecutivo, $cantidad);
     }
 
     private function eliminarArchivosDePiezas(ContratoPieza $contrato): void

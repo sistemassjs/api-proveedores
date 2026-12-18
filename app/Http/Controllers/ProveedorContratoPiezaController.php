@@ -39,6 +39,10 @@ class ProveedorContratoPiezaController extends Controller
             return $respuesta;
         }
 
+        if ($respuesta = $this->requerirProyectoRuta($request)) {
+            return $respuesta;
+        }
+
         $buscar = trim((string) $request->input('search', ''));
         $perPage = min(max((int) $request->input('per_page', 20), 1), 50);
 
@@ -63,6 +67,10 @@ class ProveedorContratoPiezaController extends Controller
             return $respuesta;
         }
 
+        if ($respuesta = $this->requerirProyectoRuta($request)) {
+            return $respuesta;
+        }
+
         return $this->success(
             ContratoPiezaGeneracionService::expandir($request->validated('tipos')),
             'Vista previa generada.'
@@ -75,21 +83,20 @@ class ProveedorContratoPiezaController extends Controller
             return $respuesta;
         }
 
+        if ($respuesta = $this->requerirProyectoRuta($request)) {
+            return $respuesta;
+        }
+
+        $proyecto = $this->proyectoDeRuta($request);
         $segmento = $request->input('segmento', 'generados');
         if (! in_array($segmento, ['generados', 'recibidos'], true)) {
             $segmento = 'generados';
         }
 
-        $base = $this->consultaSegmento($proveedor, $segmento);
+        $base = $this->consultaSegmento($proveedor, $segmento)
+            ->where('proyecto_id', $proyecto->id);
         $filters = $request->only(ContratoPieza::getFilters());
         unset($filters['empresa_genera_id'], $filters['empresa_cliente_id']);
-
-        $proyectoRuta = $request->route('proyecto');
-        if ($proyectoRuta instanceof Proyecto) {
-            $base->where('proyecto_id', $proyectoRuta->id);
-        } elseif ($proyectoRuta) {
-            $base->where('proyecto_id', (int) $proyectoRuta);
-        }
 
         $sortBy = in_array($request->input('sort_by'), ['proyecto', 'estado', 'plazo_estimado', 'created_at'], true)
             ? (string) $request->input('sort_by')
@@ -122,7 +129,7 @@ class ProveedorContratoPiezaController extends Controller
             $paginator->setCollection(collect($data)),
             'Contratos de piezas.',
             200,
-            ['segment_counts' => $this->conteosSegmento($proveedor, $base)]
+            ['segment_counts' => $this->conteosSegmento($proveedor, $base, $proyecto)]
         );
     }
 
@@ -132,13 +139,20 @@ class ProveedorContratoPiezaController extends Controller
             return $respuesta;
         }
 
+        if ($respuesta = $this->requerirProyectoRuta($request)) {
+            return $respuesta;
+        }
+
+        $proyecto = $this->proyectoDeRuta($request);
         $datos = $request->validated();
 
-        $contrato = DB::transaction(function () use ($datos, $proveedor, $request) {
+        $contrato = DB::transaction(function () use ($datos, $proveedor, $request, $proyecto) {
             $contrato = ContratoPieza::query()->create([
+                'uuid' => $datos['uuid'] ?? (string) \Illuminate\Support\Str::uuid(),
                 'empresa_genera_id' => $proveedor->id,
                 'empresa_cliente_id' => (int) $datos['empresa_cliente_id'],
-                'proyecto_id' => (int) $datos['proyecto_id'],
+                'proyecto_id' => $proyecto->id,
+                'descripcion' => $datos['descripcion'] ?? null,
                 'plazo_estimado' => $datos['plazo_estimado'] ?? null,
                 'estado' => ContratoPieza::ESTADO_BORRADOR,
                 'creado_por_user_id' => $request->user()->id,
@@ -186,14 +200,28 @@ class ProveedorContratoPiezaController extends Controller
             return $this->error('El contrato ya no se puede editar.', null, 422);
         }
 
+        if ($respuesta = $this->requerirProyectoRuta($request)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->visiblePara($proveedor, $contrato)) {
+            return $respuesta;
+        }
+
+        $proyecto = $this->proyectoDeRuta($request);
         $datos = $request->validated();
 
-        DB::transaction(function () use ($contrato, $datos) {
-            $contrato->update([
+        DB::transaction(function () use ($contrato, $datos, $proyecto) {
+            $payload = [
                 'empresa_cliente_id' => (int) $datos['empresa_cliente_id'],
-                'proyecto_id' => (int) $datos['proyecto_id'],
+                'proyecto_id' => $proyecto->id,
+                'descripcion' => $datos['descripcion'] ?? null,
                 'plazo_estimado' => $datos['plazo_estimado'] ?? null,
-            ]);
+            ];
+            if (! empty($datos['uuid']) && empty($contrato->uuid)) {
+                $payload['uuid'] = $datos['uuid'];
+            }
+            $contrato->update($payload);
             $this->generacion->sincronizarTipos($contrato, $datos['tipos']);
         });
 
@@ -258,7 +286,7 @@ class ProveedorContratoPiezaController extends Controller
             $contrato->update(['estado' => ContratoPieza::ESTADO_ENVIADO]);
         });
 
-        $this->avisarEmpresaCliente($contrato->fresh());
+        $this->avisarEmpresaCliente($contrato->fresh(['proyecto']));
 
         return $this->success(
             new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
@@ -530,8 +558,33 @@ class ProveedorContratoPiezaController extends Controller
         return null;
     }
 
+    private function requerirProyectoRuta(Request $request): ?JsonResponse
+    {
+        if (! $this->proyectoDeRuta($request)) {
+            return $this->error('El contrato debe operarse dentro de un proyecto.', null, 404);
+        }
+
+        return null;
+    }
+
+    private function proyectoDeRuta(Request $request): ?Proyecto
+    {
+        $proyecto = $request->route('proyecto');
+        if ($proyecto instanceof Proyecto) {
+            return $proyecto;
+        }
+
+        $id = (int) ($proyecto ?? 0);
+
+        return $id > 0 ? Proyecto::query()->find($id) : null;
+    }
+
     private function visiblePara(Proveedor $proveedor, ContratoPieza $contrato): ?JsonResponse
     {
+        if ($respuesta = $this->asegurarProyectoDelContrato($contrato)) {
+            return $respuesta;
+        }
+
         $esGenerador = (int) $contrato->empresa_genera_id === (int) $proveedor->id;
         $esCliente = (int) $contrato->empresa_cliente_id === (int) $proveedor->id;
 
@@ -543,16 +596,15 @@ class ProveedorContratoPiezaController extends Controller
             return $this->error('Contrato no encontrado.', null, 404);
         }
 
-        $proyectoRuta = request()->route('proyecto');
-        if ($proyectoRuta instanceof Proyecto && (int) $contrato->proyecto_id !== (int) $proyectoRuta->id) {
-            return $this->error('Contrato no encontrado.', null, 404);
-        }
-
         return null;
     }
 
     private function soloQuienGenera(Proveedor $proveedor, ContratoPieza $contrato): ?JsonResponse
     {
+        if ($respuesta = $this->asegurarProyectoDelContrato($contrato)) {
+            return $respuesta;
+        }
+
         if ((int) $contrato->empresa_genera_id !== (int) $proveedor->id) {
             return $this->error('Solo la empresa que generó el contrato puede modificarlo.', null, 403);
         }
@@ -562,8 +614,22 @@ class ProveedorContratoPiezaController extends Controller
 
     private function soloCliente(Proveedor $proveedor, ContratoPieza $contrato): ?JsonResponse
     {
+        if ($respuesta = $this->asegurarProyectoDelContrato($contrato)) {
+            return $respuesta;
+        }
+
         if ((int) $contrato->empresa_cliente_id !== (int) $proveedor->id) {
             return $this->error('Solo la empresa cliente puede autorizar este contrato.', null, 403);
+        }
+
+        return null;
+    }
+
+    private function asegurarProyectoDelContrato(ContratoPieza $contrato): ?JsonResponse
+    {
+        $proyecto = $this->proyectoDeRuta(request());
+        if (! $proyecto || (int) $contrato->proyecto_id !== (int) $proyecto->id) {
+            return $this->error('Contrato no encontrado.', null, 404);
         }
 
         return null;
@@ -589,14 +655,22 @@ class ProveedorContratoPiezaController extends Controller
      * @param  \Illuminate\Database\Eloquent\Builder<ContratoPieza>  $segmento
      * @return array<string, int>
      */
-    private function conteosSegmento(Proveedor $proveedor, $segmento): array
+    private function conteosSegmento(Proveedor $proveedor, $segmento, ?Proyecto $proyecto = null): array
     {
+        $proyectoId = (int) ($proyecto?->id ?? 0);
+        $generados = ContratoPieza::query()->where('empresa_genera_id', $proveedor->id);
+        $recibidos = ContratoPieza::query()
+            ->where('empresa_cliente_id', $proveedor->id)
+            ->where('estado', '!=', ContratoPieza::ESTADO_BORRADOR);
+
+        if ($proyectoId > 0) {
+            $generados->where('proyecto_id', $proyectoId);
+            $recibidos->where('proyecto_id', $proyectoId);
+        }
+
         return [
-            'generados' => ContratoPieza::query()->where('empresa_genera_id', $proveedor->id)->count(),
-            'recibidos' => ContratoPieza::query()
-                ->where('empresa_cliente_id', $proveedor->id)
-                ->where('estado', '!=', ContratoPieza::ESTADO_BORRADOR)
-                ->count(),
+            'generados' => $generados->count(),
+            'recibidos' => $recibidos->count(),
             'borrador' => (clone $segmento)->where('estado', ContratoPieza::ESTADO_BORRADOR)->count(),
             'enviado' => (clone $segmento)->where('estado', ContratoPieza::ESTADO_ENVIADO)->count(),
             'autorizado' => (clone $segmento)->where('estado', ContratoPieza::ESTADO_AUTORIZADO)->count(),

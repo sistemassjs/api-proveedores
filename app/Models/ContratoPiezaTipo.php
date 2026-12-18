@@ -20,8 +20,8 @@ class ContratoPiezaTipo extends BaseModel
         'orden',
         'nombre',
         'clave_base',
-        'piezas_por_kit',
-        'prefijo_serie',
+        'cantidad',
+        'unidad_medida',
         'estado_autorizacion',
         'autorizado_por_user_id',
         'autorizado_en',
@@ -30,7 +30,7 @@ class ContratoPiezaTipo extends BaseModel
 
     protected $casts = [
         'orden' => 'integer',
-        'piezas_por_kit' => 'integer',
+        'cantidad' => 'integer',
         'autorizado_en' => 'datetime',
         'contrato_pieza_id' => 'integer',
         'autorizado_por_user_id' => 'integer',

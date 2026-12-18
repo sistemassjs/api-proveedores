@@ -30,7 +30,7 @@ Prefijo canónico:
 
 `proveedores/{proveedor}/proyectos/{proyecto}/contratos`
 
-Detalle en [control-calidad/api.md](../control-calidad/api.md). El path legacy `…/contratos-pieza` se depreca.
+Detalle en [control-calidad/api.md](../control-calidad/api.md). Path único; no hay `…/contratos-pieza`.
 
 ## Cuerpo crear / editar proyecto
 

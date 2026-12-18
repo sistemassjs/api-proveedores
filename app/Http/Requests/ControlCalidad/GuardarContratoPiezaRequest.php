@@ -24,6 +24,30 @@ class GuardarContratoPiezaRequest extends FormRequest
                 'proyecto_id' => (int) ($proyectoRuta->id ?? $proyectoRuta),
             ]);
         }
+
+        if ($this->filled('descripcion')) {
+            $this->merge([
+                'descripcion' => $this->capitalizar((string) $this->input('descripcion')),
+            ]);
+        }
+
+        $tipos = $this->input('tipos');
+        if (is_array($tipos)) {
+            $tipos = array_map(function ($tipo) {
+                if (! is_array($tipo)) {
+                    return $tipo;
+                }
+                if (isset($tipo['nombre'])) {
+                    $tipo['nombre'] = $this->capitalizar((string) $tipo['nombre']);
+                }
+                if (isset($tipo['unidad_medida'])) {
+                    $tipo['unidad_medida'] = $this->capitalizar((string) $tipo['unidad_medida']);
+                }
+
+                return $tipo;
+            }, $tipos);
+            $this->merge(['tipos' => $tipos]);
+        }
     }
 
     /**
@@ -32,6 +56,8 @@ class GuardarContratoPiezaRequest extends FormRequest
     public function rules(): array
     {
         $proveedorId = (int) ($this->route('proveedor')?->id ?? $this->route('proveedor') ?? 0);
+        $contrato = $this->route('contrato');
+        $contratoId = (int) ($contrato?->id ?? $contrato ?? 0);
 
         return [
             'proyecto_id' => [
@@ -39,6 +65,12 @@ class GuardarContratoPiezaRequest extends FormRequest
                 'integer',
                 Rule::exists('proyectos', 'id'),
             ],
+            'uuid' => [
+                'nullable',
+                'uuid',
+                Rule::unique('contratos_pieza', 'uuid')->ignore($contratoId > 0 ? $contratoId : null),
+            ],
+            'descripcion' => ['nullable', 'string', 'max:2000'],
             'empresa_cliente_id' => [
                 'required',
                 'integer',
@@ -53,10 +85,8 @@ class GuardarContratoPiezaRequest extends FormRequest
             'tipos' => ['required', 'array', 'min:1'],
             'tipos.*.nombre' => ['required', 'string', 'max:160'],
             'tipos.*.clave_base' => ['required', 'string', 'max:80', 'regex:/^[A-Za-z0-9][A-Za-z0-9\-]*$/'],
-            'tipos.*.piezas_por_kit' => ['required', 'integer', 'min:1', 'max:99'],
-            'tipos.*.prefijo_serie' => ['required', 'string', 'max:40', 'regex:/^[A-Za-z0-9][A-Za-z0-9\-]*$/'],
-            'tipos.*.kits' => ['required', 'array', 'min:1'],
-            'tipos.*.kits.*' => ['required', 'integer', 'min:1'],
+            'tipos.*.cantidad' => ['required', 'integer', 'min:1', 'max:9999'],
+            'tipos.*.unidad_medida' => ['required', 'string', 'max:40'],
         ];
     }
 
@@ -67,11 +97,16 @@ class GuardarContratoPiezaRequest extends FormRequest
                 return;
             }
 
+            $claves = [];
             foreach ($this->input('tipos', []) as $indice => $tipo) {
-                $kits = array_map('intval', $tipo['kits'] ?? []);
-                if (count($kits) !== count(array_unique($kits))) {
-                    $validator->errors()->add('tipos.'.$indice.'.kits', 'Los kits de un tipo no se repiten.');
+                $clave = strtolower(trim((string) ($tipo['clave_base'] ?? '')));
+                if ($clave !== '' && isset($claves[$clave])) {
+                    $validator->errors()->add(
+                        'tipos.'.$indice.'.clave_base',
+                        'La clave base no se puede repetir en el mismo contrato.'
+                    );
                 }
+                $claves[$clave] = true;
             }
 
             $mensaje = ContratoPiezaGeneracionService::validarSeries($this->input('tipos', []));
@@ -107,6 +142,8 @@ class GuardarContratoPiezaRequest extends FormRequest
         return [
             'proyecto_id.required' => 'El proyecto es obligatorio.',
             'proyecto_id.exists' => 'El proyecto no existe.',
+            'uuid.uuid' => 'El identificador del contrato no es válido.',
+            'uuid.unique' => 'El identificador del contrato ya existe.',
             'empresa_cliente_id.required' => 'La empresa cliente es obligatoria.',
             'empresa_cliente_id.exists' => 'La empresa cliente no existe o es la misma que genera el contrato.',
             'tipos.required' => 'Agrega al menos un tipo de pieza.',
@@ -114,10 +151,23 @@ class GuardarContratoPiezaRequest extends FormRequest
             'tipos.*.nombre.required' => 'El nombre del tipo de pieza es obligatorio.',
             'tipos.*.clave_base.required' => 'La clave base es obligatoria.',
             'tipos.*.clave_base.regex' => 'La clave base solo admite letras, números y guiones.',
-            'tipos.*.piezas_por_kit.max' => 'Un kit admite como máximo 99 piezas.',
-            'tipos.*.prefijo_serie.required' => 'El prefijo de la serie es obligatorio.',
-            'tipos.*.prefijo_serie.regex' => 'El prefijo de la serie solo admite letras, números y guiones.',
-            'tipos.*.kits.required' => 'Indica al menos un kit.',
+            'tipos.*.cantidad.required' => 'La cantidad es obligatoria.',
+            'tipos.*.cantidad.min' => 'La cantidad mínima es 1.',
+            'tipos.*.unidad_medida.required' => 'La unidad de medida es obligatoria.',
         ];
+    }
+
+    private function capitalizar(string $value): string
+    {
+        $value = trim(preg_replace('/\s+/u', ' ', $value) ?? '');
+        if ($value === '') {
+            return '';
+        }
+
+        if (function_exists('mb_convert_case')) {
+            return mb_convert_case(mb_strtolower($value, 'UTF-8'), MB_CASE_TITLE, 'UTF-8');
+        }
+
+        return ucwords(strtolower($value));
     }
 }

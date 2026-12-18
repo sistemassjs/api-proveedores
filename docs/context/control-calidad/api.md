@@ -1,8 +1,8 @@
 # Control de calidad — API
 
-Prefijo canónico: `proveedores/{proveedor}/proyectos/{proyecto}/contratos`
+Prefijo: `proveedores/{proveedor}/proyectos/{proyecto}/contratos`
 
-> Legacy `proveedores/{proveedor}/contratos-pieza` — **deprecado**; migrar clientes al prefijo anidado.
+Único path válido. El legacy `…/contratos-pieza` fue **eliminado**.
 
 Contenedor: [proyectos/api.md](../proyectos/api.md).
 
@@ -51,21 +51,22 @@ Query: `segmento=generados|recibidos` (default `generados`), `search`, `estado`,
 
 ```json
 {
+  "uuid": "550e8400-e29b-41d4-a716-446655440000",
+  "descripcion": "Estructura Principal De Nave",
   "empresa_cliente_id": 20,
   "plazo_estimado": "2026-12-31",
   "tipos": [
     {
       "nombre": "Marco",
       "clave_base": "mnt-190-20430",
-      "piezas_por_kit": 3,
-      "prefijo_serie": "sjs",
-      "kits": [5, 6]
+      "cantidad": 6,
+      "unidad_medida": "Pieza"
     }
   ]
 }
 ```
 
-`proyecto_id` sale de la ruta (no va en el body). `empresa_cliente_id` tiene que existir, ser distinta de la empresa de la ruta y preferible participante `aceptado` del proyecto. Clave y prefijo: letras, números y guiones. `piezas_por_kit` de 1 a 99. Los kits de un tipo no se repiten.
+`proyecto_id` sale de la ruta (no va en el body). `uuid` opcional al crear (si falta, lo genera el API). `empresa_cliente_id` tiene que existir, ser distinta de la empresa de la ruta y preferible participante `aceptado` del proyecto. `clave_base`: letras, números y guiones; no se repite entre tipos del mismo contrato. `cantidad` 1–9999. `unidad_medida` texto (snapshot).
 
 ## Archivos
 
@@ -77,6 +78,6 @@ PDF, JPG, PNG o WEBP. Máximo 10 MB.
 
 Listado: `proyecto_id` / proyecto breve, empresas, plazo, estado, conteos y avance (terminadas en 0).
 
-Detalle: tipos con autorización, kits e ítems generados (clave, serie, archivos), planos y fotos con URL.
+Detalle: `uuid`, `descripcion`, tipos con autorización, cantidad/unidad e ítems generados (clave, serie, archivos), planos y fotos con URL.
 
 La vista previa devuelve los bloques ya expandidos, sin id de base de datos.

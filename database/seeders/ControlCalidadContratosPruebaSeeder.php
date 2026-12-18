@@ -46,18 +46,16 @@ class ControlCalidadContratosPruebaSeeder extends Seeder
             $generacion->sincronizarTipos($borrador, [[
                 'nombre' => 'Marco',
                 'clave_base' => 'mnt-190-20430',
-                'piezas_por_kit' => 16,
-                'prefijo_serie' => 'sjs',
-                'kits' => [1],
+                'cantidad' => 16,
+                'unidad_medida' => 'Pieza',
             ]]);
 
             $enviado = $this->contrato($sjs, $intech, $usuarioSjs, 'Paquete estructura', ContratoPieza::ESTADO_ENVIADO, '2027-01-15');
             $generacion->sincronizarTipos($enviado, [[
                 'nombre' => 'Soporte',
                 'clave_base' => 'mnt-190-20430',
-                'piezas_por_kit' => 3,
-                'prefijo_serie' => 'sjs',
-                'kits' => [5, 6],
+                'cantidad' => 6,
+                'unidad_medida' => 'Pieza',
             ]]);
             $this->plano($enviado, 'plano-estructura.pdf', ArchivoContratoPieza::AUTORIZACION_PENDIENTE, null);
 
@@ -65,9 +63,8 @@ class ControlCalidadContratosPruebaSeeder extends Seeder
             $generacion->sincronizarTipos($autorizado, [[
                 'nombre' => 'Tapa',
                 'clave_base' => 'mnt-210-10001',
-                'piezas_por_kit' => 2,
-                'prefijo_serie' => 'sjs',
-                'kits' => [3],
+                'cantidad' => 2,
+                'unidad_medida' => 'Pieza',
             ]]);
             $autorizado->tipos()->update([
                 'estado_autorizacion' => ContratoPiezaTipo::AUTORIZACION_AUTORIZADO,
@@ -81,15 +78,14 @@ class ControlCalidadContratosPruebaSeeder extends Seeder
             $generacion->sincronizarTipos($cambios, [[
                 'nombre' => 'Placa',
                 'clave_base' => 'mnt-300-00010',
-                'piezas_por_kit' => 4,
-                'prefijo_serie' => 'sjs',
-                'kits' => [2],
+                'cantidad' => 4,
+                'unidad_medida' => 'Pieza',
             ]]);
             $cambios->tipos()->update([
                 'estado_autorizacion' => ContratoPiezaTipo::AUTORIZACION_RECHAZADO,
                 'autorizado_por_user_id' => $usuarioIntech->id,
                 'autorizado_en' => now(),
-                'motivo_rechazo' => 'La cantidad del kit no coincide con el plano.',
+                'motivo_rechazo' => 'La cantidad no coincide con el plano.',
             ]);
             $this->plano($cambios, 'plano-corte.pdf', ArchivoContratoPieza::AUTORIZACION_RECHAZADO, $usuarioIntech->id, 'Falta la vista de corte.');
 
@@ -97,9 +93,8 @@ class ControlCalidadContratosPruebaSeeder extends Seeder
             $generacion->sincronizarTipos($recibido, [[
                 'nombre' => 'Brazo',
                 'clave_base' => 'int-010-00020',
-                'piezas_por_kit' => 2,
-                'prefijo_serie' => 'int',
-                'kits' => [1],
+                'cantidad' => 2,
+                'unidad_medida' => 'Pieza',
             ]]);
             $this->plano($recibido, 'plano-brazo.pdf', ArchivoContratoPieza::AUTORIZACION_PENDIENTE, null);
         });
@@ -182,7 +177,9 @@ class ControlCalidadContratosPruebaSeeder extends Seeder
                 'proyecto' => $proyecto,
             ],
             [
+                'uuid' => (string) \Illuminate\Support\Str::uuid(),
                 'empresa_cliente_id' => $cliente->id,
+                'descripcion' => $proyecto,
                 'plazo_estimado' => $plazo,
                 'estado' => $estado,
                 'creado_por_user_id' => $creador->id,
@@ -191,9 +188,11 @@ class ControlCalidadContratosPruebaSeeder extends Seeder
 
         $contrato->update([
             'empresa_cliente_id' => $cliente->id,
+            'descripcion' => $contrato->descripcion ?: $proyecto,
             'plazo_estimado' => $plazo,
             'estado' => $estado,
             'creado_por_user_id' => $creador->id,
+            'uuid' => $contrato->uuid ?: (string) \Illuminate\Support\Str::uuid(),
         ]);
 
         return $contrato;

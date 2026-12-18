@@ -4,7 +4,6 @@ namespace App\Notifications\ControlCalidad;
 
 use App\Channels\FcmChannel;
 use App\Models\ContratoPieza;
-use App\Support\ClientApp;
 use App\Traits\NotificationCorrelationId;
 use App\Traits\TargetsClientApp;
 use Illuminate\Bus\Queueable;
@@ -60,11 +59,13 @@ class ContratoPiezaEnviadoNotification extends Notification implements ShouldBro
             'data' => $this->withClientAppMeta($this->withNotificationCorrelationId([
                 'type' => 'contrato-pieza',
                 'entityId' => (string) $this->contrato->id,
+                'proyecto_id' => (string) $this->contrato->proyecto_id,
                 'proveedorId' => (string) $this->contrato->empresa_cliente_id,
                 'action' => 'view',
                 'title' => $titulo,
                 'body' => $cuerpo,
                 'url' => $this->urlDetalle(),
+                'action_url' => $this->urlDetalle(),
                 'timestamp' => now()->toISOString(),
             ])),
         ];
@@ -93,6 +94,7 @@ class ContratoPiezaEnviadoNotification extends Notification implements ShouldBro
                 'empresa_cliente_id' => $this->contrato->empresa_cliente_id,
             ],
             'url' => $this->urlDetalle(),
+            'action_url' => $this->urlDetalle(),
             'timestamp' => now()->toISOString(),
         ]));
     }
@@ -106,11 +108,11 @@ class ContratoPiezaEnviadoNotification extends Notification implements ShouldBro
         return '';
     }
 
+    /** Path relativo canónico bajo el proyecto (misma convención que invitaciones). */
     private function urlDetalle(): string
     {
-        return ClientApp::frontendPathFor(
-            'gestion',
-            'pages/proveedor/contratos-pieza/detalle/'.$this->contrato->id
-        );
+        $proyectoId = (int) $this->contrato->proyecto_id;
+
+        return '/pages/proveedor/proyectos/'.$proyectoId.'/contratos/detalle/'.$this->contrato->id;
     }
 }

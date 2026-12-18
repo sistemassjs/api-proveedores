@@ -4,7 +4,7 @@
 
 1. Desde un **proyecto** (participación `aceptado`), la empresa activa elige otra empresa cliente.
 2. Indica plazo opcional y uno o más tipos (el proyecto ya viene de la ruta).
-3. Cada tipo trae nombre, clave base, piezas por kit, prefijo de serie y kits.
+3. Cada tipo trae nombre, clave base, cantidad y unidad de medida.
 4. `ContratoPiezaGeneracionService` arma clave y serie (generación de piezas). Si una serie se repite, la API responde 422 y no guarda.
 5. El contrato queda en `borrador` con `proyecto_id` obligatorio.
 

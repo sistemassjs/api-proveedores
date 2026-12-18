@@ -4,17 +4,20 @@ Las pantallas viven en `app-proveedores` (hoy `contrato-pieza-proveedor/`; reubi
 
 Entrada canónica: menú **Proyectos** → detalle del proyecto → apartado **Contratos**.
 
-Ruta prevista: `/pages/proveedor/proyectos/:proyectoId/contratos/`.
+Ruta canónica: `/pages/proveedor/proyectos/:proyectoId/contratos/`  
+(`crear`, `editar/:id`, `detalle/:id`).
 
 Shell (`AppStateService`): título **Contratos** (o nombre del proyecto como contexto). Subtítulos: **Listado**, **Nuevo contrato**, detalle.
 
-Ver también [proyectos/front.md](../proyectos/front.md).
+Deep-link notificación envío: `/pages/proveedor/proyectos/{proyectoId}/contratos/detalle/{contratoId}`.
+
+Ver también [proyectos/front.md](../proyectos/front.md). Implementación UI: chat/front aparte.
 
 ## Listado
 
 Búsqueda y conteo. Botón **Nuevo contrato**. Generados/Recibidos siguen en la API; en la UI del listado no se muestran (el listado opera sobre generados).
 
-Cada tarjeta: proyecto, la otra empresa, plazo, estado, una barra de piezas terminadas contra las solicitadas, y el conteo de tipos, piezas y planos. El vacío ofrece crear el primero.
+Cada tarjeta: **Contrato #id**, detalle (tipos/piezas), plazo, estado y barra de avance. El vacío ofrece crear el primero **en este proyecto**. Back del listado → detalle del proyecto.
 
 Filtro de estados (pills tipo NexProv): **Todos**, **En proceso** (`enviado`), **Autorizado**, **Rechazado** (`requiere_cambios`), **Completado**. Escritorio: tabla con cabecera. Móvil: cards. El label largo de enviado en badge es «En proceso de autorización». `borrador` sigue en la lógica y sale en Todos, sin filtro propio. La búsqueda no se modifica.
 
@@ -34,19 +37,19 @@ Recorre búsqueda, filtros avanzados, pestañas de estado, tarjeta, avance y el 
 
 ## Formulario
 
-Wizard de 5 pasos en **una sola card** que llena el alto restante (sin scroll de página; scroll interno solo en listados largos). Stepper arriba, pie con **Cancelar** + «Paso N de 5» y **Anterior** / **Continuar** (en Anexos: **Revisar**). El editor de tipo lleva **Cancelar** / **Guardar tipo** en el pie del panel.
+**Una sola pantalla**, embebida en el detalle del proyecto (panel de contenido junto a «En este proyecto»). No sale del contexto: hero + menú lateral/tabs del proyecto se mantienen. Contraparte desde empresas aceptadas del proyecto (sin paso de empresa).
 
-1. **Empresa** — listado siempre visible; la seleccionada queda fija arriba del scroll. En edición se carga el listado de la plataforma y se fija la empresa del contrato. Infinite scroll paginado (`GET .../empresas?page&per_page&search`) y filtro search.
-2. **Datos** — cabecera con badge de cliente; plazo estimado (el proyecto es el de la ruta).
-3. **Piezas** — listado de tipos (vacío al inicio). **Agregar tipo** abre un subpaso fuera del stepper para capturar nombre, clave, prefijo, piezas por kit, cantidad (kits 1…N) y anexos del tipo (planos/fotos). Al guardar vuelve al listado. Escritorio: tabla cebra compacta; columna Anexos con conteo + **Plano** (upload directo); **A fabricar** (−/+/input) y acciones editar/borrar al final del row; móvil: cards. Total a fabricar = `kits × piezas_por_kit`. El detalle de piezas generadas se muestra en Revisión (`POST .../vista-previa`).
-4. **Anexos** — planos/fotos generales del contrato (además de los del tipo).
-5. **Revisión** — preview completo (cliente, proyecto, plazo, tipos, piezas generadas, anexos). Aquí: **Guardar borrador** (`POST` o `PUT`) y **Enviar** (`POST .../enviar`). Enviar pide ≥1 plano. En edición, al guardar se regeneran piezas y se quitan planos de pieza.
+Secciones en el mismo scroll: **Datos** (plazo) → **Tipos de pieza** → **Anexos** → **Resumen** compacto. Pie fijo: **Cancelar** / **Guardar borrador** / **Enviar** (≥1 plano). El editor de tipo es un panel interno (**Cancelar** / **Guardar tipo**).
+
+Campos de contrato: descripción, UUID auto, plazo con atajos (Hoy, Mañana, Próxima Semana, etc.). Tipos: nombre, clave, cantidad + unidad de medida (sin prefijo ni piezas por kit). Textos capitalizados. Escritorio: tabla; móvil: cards. Total = `cantidad`. Vista previa vía `POST .../vista-previa`. En edición (`editar/:id`) se regeneran piezas.
+
+CTA **Nuevo contrato** (detalle o listado) abre el form embebido (`?nuevoContrato=1`). Cancelar/guardar vuelve al apartado Contratos del mismo proyecto.
 
 ## Detalle
 
 Pantalla de detalle (Gestión `#006eff`) con scroll de página: **dos cards** separadas.
 
-**Card cabecera:** izquierda `#N` + nombre + plazo en oración; derecha tres anillos (**tipos de pieza**, **piezas a fabricar**, % avance).
+**Card cabecera:** izquierda `Contrato #N` + plazo; derecha tres anillos (**tipos de pieza**, **piezas a fabricar**, % avance). Subtítulo shell = nombre del proyecto.
 
 **Card panel:** tabs estilo Chrome (sin franja gris vacía) + contenido. Activa fundida con el cuerpo; inactivas con fondo propio. Badge de conteo en Anexos/Piezas.
 

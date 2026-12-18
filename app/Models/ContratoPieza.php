@@ -28,9 +28,11 @@ class ContratoPieza extends BaseModel
     ];
 
     protected $fillable = [
+        'uuid',
         'proyecto_id',
         'empresa_genera_id',
         'empresa_cliente_id',
+        'descripcion',
         'plazo_estimado',
         'estado',
         'creado_por_user_id',
@@ -206,17 +208,6 @@ class ContratoPieza extends BaseModel
 
         $porTipo = $this->tipos->map(function (ContratoPiezaTipo $tipo) {
             $piezas = $tipo->relationLoaded('piezas') ? $tipo->piezas : collect();
-            $paquetes = $piezas->groupBy('numero_kit')->map(function ($grupo, $kit) {
-                $cantidad = $grupo->count();
-
-                return [
-                    'numero_kit' => (int) $kit,
-                    'contratadas' => $cantidad,
-                    'terminadas' => 0,
-                    'pendientes' => $cantidad,
-                ];
-            })->values()->all();
-
             $cantidad = $piezas->count();
 
             return [
@@ -225,7 +216,7 @@ class ContratoPieza extends BaseModel
                 'contratadas' => $cantidad,
                 'terminadas' => 0,
                 'pendientes' => $cantidad,
-                'paquetes' => $paquetes,
+                'paquetes' => [],
             ];
         })->values();
 
