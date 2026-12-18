@@ -22,6 +22,8 @@ Contenedor: [proyectos/database.md](../proyectos/database.md).
 | `proyecto_id` | FK `proyectos`. **Obligatorio**. `restrictOnDelete` |
 | `empresa_genera_id` | FK `proveedores`. Quien crea el contrato. `restrictOnDelete` |
 | `uuid` | UUID único (se genera al crear) |
+| `nombre` | Nombre con el que se identifica el contrato |
+| `folio` | Consecutivo entero por `proyecto_id` (único compuesto). Etiqueta API `CTR-001` |
 | `empresa_cliente_id` | FK `proveedores`. Otra empresa. `restrictOnDelete` |
 | `descripcion` | Texto, nullable |
 | `plazo_estimado` | Fecha, nullable |

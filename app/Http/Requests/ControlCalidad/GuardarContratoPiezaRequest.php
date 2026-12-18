@@ -25,6 +25,12 @@ class GuardarContratoPiezaRequest extends FormRequest
             ]);
         }
 
+        if ($this->filled('nombre')) {
+            $this->merge([
+                'nombre' => $this->capitalizar((string) $this->input('nombre')),
+            ]);
+        }
+
         if ($this->filled('descripcion')) {
             $this->merge([
                 'descripcion' => $this->capitalizar((string) $this->input('descripcion')),
@@ -40,9 +46,10 @@ class GuardarContratoPiezaRequest extends FormRequest
                 if (isset($tipo['nombre'])) {
                     $tipo['nombre'] = $this->capitalizar((string) $tipo['nombre']);
                 }
-                if (isset($tipo['unidad_medida'])) {
-                    $tipo['unidad_medida'] = $this->capitalizar((string) $tipo['unidad_medida']);
+                if (isset($tipo['clave_base'])) {
+                    $tipo['clave_base'] = $this->capitalizarClave((string) $tipo['clave_base']);
                 }
+                // unidad_medida: catálogo PPTOs (pza, m2…); no Title Case
 
                 return $tipo;
             }, $tipos);
@@ -70,6 +77,7 @@ class GuardarContratoPiezaRequest extends FormRequest
                 'uuid',
                 Rule::unique('contratos_pieza', 'uuid')->ignore($contratoId > 0 ? $contratoId : null),
             ],
+            'nombre' => ['required', 'string', 'max:160'],
             'descripcion' => ['nullable', 'string', 'max:2000'],
             'empresa_cliente_id' => [
                 'required',
@@ -144,6 +152,8 @@ class GuardarContratoPiezaRequest extends FormRequest
             'proyecto_id.exists' => 'El proyecto no existe.',
             'uuid.uuid' => 'El identificador del contrato no es válido.',
             'uuid.unique' => 'El identificador del contrato ya existe.',
+            'nombre.required' => 'El nombre del contrato es obligatorio.',
+            'nombre.max' => 'El nombre del contrato no debe exceder 160 caracteres.',
             'empresa_cliente_id.required' => 'La empresa cliente es obligatoria.',
             'empresa_cliente_id.exists' => 'La empresa cliente no existe o es la misma que genera el contrato.',
             'tipos.required' => 'Agrega al menos un tipo de pieza.',
@@ -160,6 +170,20 @@ class GuardarContratoPiezaRequest extends FormRequest
     private function capitalizar(string $value): string
     {
         $value = trim(preg_replace('/\s+/u', ' ', $value) ?? '');
+        if ($value === '') {
+            return '';
+        }
+
+        if (function_exists('mb_convert_case')) {
+            return mb_convert_case(mb_strtolower($value, 'UTF-8'), MB_CASE_TITLE, 'UTF-8');
+        }
+
+        return ucwords(strtolower($value));
+    }
+
+    private function capitalizarClave(string $value): string
+    {
+        $value = trim($value);
         if ($value === '') {
             return '';
         }

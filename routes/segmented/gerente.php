@@ -554,6 +554,7 @@ Route::prefix('proveedores')
                 Route::prefix('{proyecto}/contratos')
                     ->group(function () {
                         Route::get('/empresas', [ProveedorContratoPiezaController::class, 'empresas']);
+                        Route::get('/next-folio', [ProveedorContratoPiezaController::class, 'nextFolio']);
                         Route::post('/vista-previa', [ProveedorContratoPiezaController::class, 'vistaPrevia']);
                         Route::get('/', [ProveedorContratoPiezaController::class, 'index']);
                         Route::post('/', [ProveedorContratoPiezaController::class, 'store']);

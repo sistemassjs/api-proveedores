@@ -29,6 +29,8 @@ class ContratoPieza extends BaseModel
 
     protected $fillable = [
         'uuid',
+        'nombre',
+        'folio',
         'proyecto_id',
         'empresa_genera_id',
         'empresa_cliente_id',
@@ -40,6 +42,7 @@ class ContratoPieza extends BaseModel
 
     protected $casts = [
         'plazo_estimado' => 'date',
+        'folio' => 'integer',
         'proyecto_id' => 'integer',
         'empresa_genera_id' => 'integer',
         'empresa_cliente_id' => 'integer',
@@ -128,10 +131,36 @@ class ContratoPieza extends BaseModel
     public function filterBySearch($query, $value)
     {
         $term = trim((string) $value);
+        if ($term === '') {
+            return $query;
+        }
 
-        return $query->whereHas('proyecto', function ($q) use ($term) {
-            $q->where('nombre', 'like', '%'.$term.'%');
+        return $query->where(function ($q) use ($term) {
+            $q->where('nombre', 'like', '%'.$term.'%')
+                ->orWhere('descripcion', 'like', '%'.$term.'%')
+                ->orWhere('folio', 'like', '%'.$term.'%')
+                ->orWhereHas('proyecto', function ($pq) use ($term) {
+                    $pq->where('nombre', 'like', '%'.$term.'%');
+                });
         });
+    }
+
+    /**
+     * Siguiente folio consecutivo del proyecto (bloqueo de fila en transacción).
+     */
+    public static function siguienteFolio(int $proyectoId): int
+    {
+        $max = (int) static::query()
+            ->where('proyecto_id', $proyectoId)
+            ->lockForUpdate()
+            ->max('folio');
+
+        return $max + 1;
+    }
+
+    public function folioEtiqueta(): string
+    {
+        return 'CTR-'.str_pad((string) (int) $this->folio, 3, '0', STR_PAD_LEFT);
     }
 
     /**

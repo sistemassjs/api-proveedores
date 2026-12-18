@@ -61,6 +61,28 @@ class ProveedorContratoPiezaController extends Controller
         );
     }
 
+    public function nextFolio(Request $request, Proveedor $proveedor): JsonResponse
+    {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->requerirProyectoRuta($request)) {
+            return $respuesta;
+        }
+
+        $proyecto = $this->proyectoDeRuta($request);
+        $folio = (int) ContratoPieza::query()
+            ->where('proyecto_id', $proyecto->id)
+            ->max('folio') + 1;
+        $etiqueta = 'CTR-'.str_pad((string) $folio, 3, '0', STR_PAD_LEFT);
+
+        return $this->success([
+            'folio' => $folio,
+            'folio_etiqueta' => $etiqueta,
+        ], 'Siguiente folio del contrato.');
+    }
+
     public function vistaPrevia(VistaPreviaContratoPiezaRequest $request, Proveedor $proveedor): JsonResponse
     {
         if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
@@ -149,6 +171,8 @@ class ProveedorContratoPiezaController extends Controller
         $contrato = DB::transaction(function () use ($datos, $proveedor, $request, $proyecto) {
             $contrato = ContratoPieza::query()->create([
                 'uuid' => $datos['uuid'] ?? (string) \Illuminate\Support\Str::uuid(),
+                'nombre' => $datos['nombre'],
+                'folio' => ContratoPieza::siguienteFolio((int) $proyecto->id),
                 'empresa_genera_id' => $proveedor->id,
                 'empresa_cliente_id' => (int) $datos['empresa_cliente_id'],
                 'proyecto_id' => $proyecto->id,
@@ -213,6 +237,7 @@ class ProveedorContratoPiezaController extends Controller
 
         DB::transaction(function () use ($contrato, $datos, $proyecto) {
             $payload = [
+                'nombre' => $datos['nombre'],
                 'empresa_cliente_id' => (int) $datos['empresa_cliente_id'],
                 'proyecto_id' => $proyecto->id,
                 'descripcion' => $datos['descripcion'] ?? null,

@@ -17,6 +17,9 @@ class ContratoPiezaResource extends JsonResource
         return [
             'id' => $this->id,
             'uuid' => $this->uuid,
+            'nombre' => $this->nombre,
+            'folio' => (int) $this->folio,
+            'folio_etiqueta' => $this->folioEtiqueta(),
             'proyecto_id' => (int) $this->proyecto_id,
             // Compat listado: nombre del proyecto (antes era string en la columna).
             'proyecto' => $this->whenLoaded('proyecto', fn () => $this->proyecto?->nombre, $this->proyecto?->nombre),

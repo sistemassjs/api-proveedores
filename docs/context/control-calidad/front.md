@@ -41,11 +41,11 @@ Recorre búsqueda, filtros avanzados, pestañas de estado, tarjeta, avance y el 
 
 **Una sola pantalla**, embebida en el detalle del proyecto (panel de contenido junto a «En este proyecto»). No sale del contexto: hero + menú lateral/tabs del proyecto se mantienen. Contraparte desde empresas aceptadas del proyecto (sin paso de empresa).
 
-Secciones en el mismo scroll (layout **vertical**): **Contexto** (fichas Genera/Cliente con logo, contacto e edición del representante de la empresa que genera) → **Datos** (UUID, plazo, descripción) → **Tipos de pieza** → **Anexos globales** → **Resumen** compacto. Pie fijo: **Cancelar** / **Guardar borrador** / **Enviar** (≥1 plano). El editor de tipo es un panel interno (**Cancelar** / **Guardar tipo**).
+Secciones en el mismo scroll (layout **vertical**): **Contexto** (fichas Genera/Cliente con logo, contacto e edición del representante de la empresa que genera) → **Datos** (nombre, folio auto, UUID, plazo, descripción) → **Tipos de pieza** → **Anexos globales** → **Resumen** compacto. Pie fijo: **Cancelar** / **Guardar borrador** / **Enviar** (≥1 plano). Alta/edición de tipo: **modal sheet** (estilo invitación) con `app-matriz-unidad-select` (mismo select con buscador de PPTOs); cantidad con +/- y unidad en la misma fila.
 
 **Anexos:** solo a nivel contrato. **Planos** (autorizables por el cliente; obligatorios para enviar) y **Fotos** (referencia; no se autorizan). No hay anexos “por tipo” en el alta (antes confundían porque la API los guardaba como globales).
 
-Campos de contrato: descripción, UUID auto, plazo con atajos (Hoy, Mañana, Próxima Semana, etc.). Tipos: nombre, clave, cantidad + unidad de medida (sin prefijo ni piezas por kit). Textos capitalizados. Escritorio: tabla; móvil: cards. Total = `cantidad`. Vista previa vía `POST .../vista-previa`. En edición (`editar/:id`) se regeneran piezas.
+Campos de contrato: **nombre** (identificador), **folio** (`CTR-###`, consecutivo por proyecto; preview con `next-folio`), descripción, UUID auto, plazo con atajos. Tipos: nombre, clave (capitalizada), cantidad + unidad. Escritorio: tabla; móvil: cards. Total = `cantidad`. Vista previa vía `POST .../vista-previa`. En edición (`editar/:id`) se regeneran piezas.
 
 `empresa_genera` / `empresa_cliente` incluyen contacto: `contacto_nombre`, `contacto_cargo`, `contacto_telefono`, `contacto_correo`.
 
