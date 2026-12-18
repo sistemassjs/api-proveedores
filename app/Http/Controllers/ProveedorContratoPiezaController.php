@@ -13,6 +13,7 @@ use App\Models\ArchivoContratoPieza;
 use App\Models\ContratoPieza;
 use App\Models\ContratoPiezaTipo;
 use App\Models\PiezaContrato;
+use App\Models\Proyecto;
 use App\Models\Proveedor;
 use App\Models\Role;
 use App\Models\User;
@@ -83,22 +84,37 @@ class ProveedorContratoPiezaController extends Controller
         $filters = $request->only(ContratoPieza::getFilters());
         unset($filters['empresa_genera_id'], $filters['empresa_cliente_id']);
 
+        $proyectoRuta = $request->route('proyecto');
+        if ($proyectoRuta instanceof Proyecto) {
+            $base->where('proyecto_id', $proyectoRuta->id);
+        } elseif ($proyectoRuta) {
+            $base->where('proyecto_id', (int) $proyectoRuta);
+        }
+
         $sortBy = in_array($request->input('sort_by'), ['proyecto', 'estado', 'plazo_estimado', 'created_at'], true)
             ? (string) $request->input('sort_by')
             : 'created_at';
         $order = strtolower((string) $request->input('order', 'desc')) === 'asc' ? 'asc' : 'desc';
         $perPage = min(max((int) $request->input('per_page', 15), 1), 50);
 
-        $paginator = (clone $base)
+        $listado = (clone $base)
             ->with(ContratoPieza::eagerListado())
             ->withCount([
                 'tipos',
                 'piezas',
                 'archivos as planos_count' => fn ($query) => $query->where('alcance', ArchivoContratoPieza::ALCANCE_PLANO),
             ])
-            ->filter($filters)
-            ->orderBy($sortBy, $order)
-            ->paginate($perPage);
+            ->filter($filters);
+
+        if ($sortBy === 'proyecto') {
+            $listado->leftJoin('proyectos', 'proyectos.id', '=', 'contratos_pieza.proyecto_id')
+                ->orderBy('proyectos.nombre', $order)
+                ->select('contratos_pieza.*');
+        } else {
+            $listado->orderBy($sortBy, $order);
+        }
+
+        $paginator = $listado->paginate($perPage);
 
         $data = ContratoPiezaResource::collection($paginator)->resolve();
 
@@ -122,7 +138,7 @@ class ProveedorContratoPiezaController extends Controller
             $contrato = ContratoPieza::query()->create([
                 'empresa_genera_id' => $proveedor->id,
                 'empresa_cliente_id' => (int) $datos['empresa_cliente_id'],
-                'proyecto' => trim($datos['proyecto']),
+                'proyecto_id' => (int) $datos['proyecto_id'],
                 'plazo_estimado' => $datos['plazo_estimado'] ?? null,
                 'estado' => ContratoPieza::ESTADO_BORRADOR,
                 'creado_por_user_id' => $request->user()->id,
@@ -175,7 +191,7 @@ class ProveedorContratoPiezaController extends Controller
         DB::transaction(function () use ($contrato, $datos) {
             $contrato->update([
                 'empresa_cliente_id' => (int) $datos['empresa_cliente_id'],
-                'proyecto' => trim($datos['proyecto']),
+                'proyecto_id' => (int) $datos['proyecto_id'],
                 'plazo_estimado' => $datos['plazo_estimado'] ?? null,
             ]);
             $this->generacion->sincronizarTipos($contrato, $datos['tipos']);
@@ -524,6 +540,11 @@ class ProveedorContratoPiezaController extends Controller
         }
 
         if ($esCliente && ! $esGenerador && $contrato->estado === ContratoPieza::ESTADO_BORRADOR) {
+            return $this->error('Contrato no encontrado.', null, 404);
+        }
+
+        $proyectoRuta = request()->route('proyecto');
+        if ($proyectoRuta instanceof Proyecto && (int) $contrato->proyecto_id !== (int) $proyectoRuta->id) {
             return $this->error('Contrato no encontrado.', null, 404);
         }
 

@@ -1,12 +1,12 @@
 # Control de calidad — Overview
 
-Dominio **aislado**. Contratos de piezas entre dos empresas de Gestión Plus: una genera el contrato y la otra autoriza planos y tipos de pieza.
+Dominio **aislado** bajo **Proyectos**. Los contratos (recurso API `contratos`) existen **solo** dentro de un proyecto. Una empresa genera el contrato y la otra autoriza planos y tipos; el MVP incluye **generación de piezas** (clave/serie/kits).
 
-No usa catálogo, solicitudes de pago, presupuestos ni cotizaciones. Solo plataforma: empresas (`proveedores`), usuarios, storage y avisos de la app `gestion`.
+No usa catálogo, solicitudes de pago, presupuestos ni cotizaciones. Contenedor: [proyectos/](../proyectos/). Plataforma: empresas (`proveedores`), usuarios, storage y avisos de la app `gestion`.
 
 ## Propósito
 
-Cargar un contrato con tipos de pieza, generar la clave y la serie de cada pieza, adjuntar planos y dejar que la empresa cliente autorice o rechace.
+Cargar un contrato con tipos (piezas en el MVP), generar clave y serie, adjuntar planos y dejar que la empresa cliente autorice o rechace.
 
 La pieza terminada (foto, ubicación, confirmación del dispositivo) y las fichas de revisión quedan en este mismo dominio, todavía sin modelo ni ruta.
 
@@ -14,23 +14,26 @@ La pieza terminada (foto, ubicación, confirmación del dispositivo) y las ficha
 
 | Capacidad | Estado |
 |-----------|--------|
-| Contrato entre dos empresas cualquiera | **Hecho** (API) |
-| Tipos de pieza, kits y series generadas | **Hecho** (API) |
-| Planos, fotos y planos opcionales por pieza | **Hecho** (API) |
+| Contenedor Proyecto + invitaciones | **En curso** — ver [proyectos/](../proyectos/) |
+| Contrato solo bajo `proyecto_id` | **En curso** |
+| Prefijo API `…/proyectos/{proyecto}/contratos` | **En curso** (depreca `contratos-pieza`) |
+| Tipos, kits y series generadas | **Hecho** (API) |
+| Planos, fotos y planos opcionales por ítem | **Hecho** (API) |
 | Envío y autorización por plano y por tipo | **Hecho** (API) |
 | Aviso a gerencia y supervisión de la empresa cliente | **Hecho** (API) |
-| Listado, formulario y detalle en la PWA | **Hecho** | Menú Contratos, gerente y supervisor |
+| Listado, formulario y detalle en la PWA | **Hecho** (pendiente reubicar bajo proyectos) |
 | Registro de pieza terminada | **Pendiente** |
 | Fichas de revisión | **Pendiente** |
 
 ## Quién opera
 
-Gerente y supervisor de la empresa de la ruta. Ventas y auxiliar no entran. No hay roles nuevos.
+Gerente y supervisor de la empresa de la ruta. Ventas y auxiliar no entran. No hay roles nuevos de proyecto.
 
 - Quien genera crea, edita el borrador, sube archivos y envía.
 - La empresa cliente consulta lo recibido (sin borradores) y autoriza o rechaza.
+- Ambas deben estar en el proyecto (participación `aceptado`), salvo reglas de transición documentadas en proyectos.
 
-## Numeración
+## Numeración (generación de piezas)
 
 La empresa indica, por cada tipo: clave base, piezas por kit (1 a 99), prefijo de serie y los kits.
 
@@ -51,6 +54,7 @@ Contratadas = piezas del tipo o del kit. Terminadas = 0 hasta el registro de pie
 
 | Tema | Archivo |
 |------|---------|
+| Proyectos (contenedor) | [proyectos/overview.md](../proyectos/overview.md) |
 | Tablas y modelos | [database.md](./database.md) |
 | Estados y autorización | [workflows.md](./workflows.md) |
 | Rutas | [api.md](./api.md) |

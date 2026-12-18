@@ -6,27 +6,31 @@ Migración: `2026_12_12_144945_create_contratos_pieza_tables`.
 
 | Model | Tabla | Rol |
 |-------|-------|-----|
-| `ContratoPieza` | `contratos_pieza` | Contrato entre dos empresas |
+| `ContratoPieza` (API recurso **contratos**; rename de clase pendiente) | `contratos_pieza` | Contrato entre dos empresas, bajo un proyecto |
 | `ContratoPiezaTipo` | `contrato_pieza_tipos` | Tipo capturado en el formulario y su autorización |
-| `PiezaContrato` | `piezas_contrato` | Pieza generada (clave y serie) |
-| `ArchivoContratoPieza` | `archivos_contrato_pieza` | Plano, foto o plano de una pieza |
+| `PiezaContrato` | `piezas_contrato` | Ítem generado (clave y serie) — generación de piezas del MVP |
+| `ArchivoContratoPieza` | `archivos_contrato_pieza` | Plano, foto o plano de un ítem |
 
 No hay modelo de historial ni lista de usuarios por contrato. El aviso al enviar va al gerente y al supervisor de la empresa cliente.
+
+Contenedor: [proyectos/database.md](../proyectos/database.md).
 
 ## ContratoPieza
 
 | Columna | Notas |
 |---------|--------|
+| `proyecto_id` | FK `proyectos`. **Obligatorio**. `restrictOnDelete` |
 | `empresa_genera_id` | FK `proveedores`. Quien crea el contrato. `restrictOnDelete` |
 | `empresa_cliente_id` | FK `proveedores`. Otra empresa. `restrictOnDelete` |
-| `proyecto` | Texto, máx. 160 |
 | `plazo_estimado` | Fecha, nullable |
 | `estado` | `borrador` \| `enviado` \| `autorizado` \| `requiere_cambios` \| `completado` |
 | `creado_por_user_id` | FK `users`, nullable |
 
-Relaciones: `empresaGenera`, `empresaCliente`, `creadoPor`, `tipos`, `piezas`, `archivos`.
+La columna texto legacy `proyecto` se elimina tras backfill a `proyecto_id`.
 
-Filtros de listado: `search` (proyecto), `estado`, `empresa_genera_id`, `empresa_cliente_id`, `plazo_desde` y `plazo_hasta` (`YYYY-MM-DD` sobre `plazo_estimado`).
+Relaciones: `proyecto`, `empresaGenera`, `empresaCliente`, `creadoPor`, `tipos`, `piezas`, `archivos`.
+
+Filtros de listado: `search` (nombre del proyecto vía relación / id), `estado`, `empresa_genera_id`, `empresa_cliente_id`, `plazo_desde` y `plazo_hasta` (`YYYY-MM-DD` sobre `plazo_estimado`). Scope implícito por `{proyecto}` en la ruta.
 
 En `Proveedor`: `contratosPiezaGenerados()` y `contratosPiezaRecibidos()`.
 

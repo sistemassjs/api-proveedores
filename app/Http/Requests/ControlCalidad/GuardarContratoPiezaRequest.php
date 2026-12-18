@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\ControlCalidad;
 
+use App\Models\Proyecto;
 use App\Models\Proveedor;
 use App\Services\ControlCalidad\ContratoPiezaGeneracionService;
 use Illuminate\Foundation\Http\FormRequest;
@@ -15,6 +16,16 @@ class GuardarContratoPiezaRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $proyectoRuta = $this->route('proyecto');
+        if ($proyectoRuta) {
+            $this->merge([
+                'proyecto_id' => (int) ($proyectoRuta->id ?? $proyectoRuta),
+            ]);
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -23,7 +34,11 @@ class GuardarContratoPiezaRequest extends FormRequest
         $proveedorId = (int) ($this->route('proveedor')?->id ?? $this->route('proveedor') ?? 0);
 
         return [
-            'proyecto' => ['required', 'string', 'max:160'],
+            'proyecto_id' => [
+                'required',
+                'integer',
+                Rule::exists('proyectos', 'id'),
+            ],
             'empresa_cliente_id' => [
                 'required',
                 'integer',
@@ -68,6 +83,19 @@ class GuardarContratoPiezaRequest extends FormRequest
             if ($clienteId > 0 && ! Proveedor::query()->whereKey($clienteId)->exists()) {
                 $validator->errors()->add('empresa_cliente_id', 'La empresa cliente no está disponible.');
             }
+
+            $proyectoId = (int) $this->input('proyecto_id');
+            $proveedorRuta = (int) ($this->route('proveedor')?->id ?? $this->route('proveedor') ?? 0);
+            if ($proyectoId > 0 && $proveedorRuta > 0) {
+                $proyecto = Proyecto::query()->with('empresas')->find($proyectoId);
+                if (! $proyecto) {
+                    $validator->errors()->add('proyecto_id', 'El proyecto no existe.');
+                } elseif (! $proyecto->empresas->contains(fn ($e) => (int) $e->proveedor_id === $proveedorRuta
+                    && $e->estado === \App\Models\ProyectoEmpresa::ESTADO_ACEPTADO)
+                    && (int) $proyecto->empresa_crea_id !== $proveedorRuta) {
+                    $validator->errors()->add('proyecto_id', 'Tu empresa no participa en este proyecto.');
+                }
+            }
         });
     }
 
@@ -77,7 +105,8 @@ class GuardarContratoPiezaRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'proyecto.required' => 'El proyecto es obligatorio.',
+            'proyecto_id.required' => 'El proyecto es obligatorio.',
+            'proyecto_id.exists' => 'El proyecto no existe.',
             'empresa_cliente_id.required' => 'La empresa cliente es obligatoria.',
             'empresa_cliente_id.exists' => 'La empresa cliente no existe o es la misma que genera el contrato.',
             'tipos.required' => 'Agrega al menos un tipo de pieza.',

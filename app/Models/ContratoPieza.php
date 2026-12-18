@@ -28,9 +28,9 @@ class ContratoPieza extends BaseModel
     ];
 
     protected $fillable = [
+        'proyecto_id',
         'empresa_genera_id',
         'empresa_cliente_id',
-        'proyecto',
         'plazo_estimado',
         'estado',
         'creado_por_user_id',
@@ -38,6 +38,7 @@ class ContratoPieza extends BaseModel
 
     protected $casts = [
         'plazo_estimado' => 'date',
+        'proyecto_id' => 'integer',
         'empresa_genera_id' => 'integer',
         'empresa_cliente_id' => 'integer',
         'creado_por_user_id' => 'integer',
@@ -55,6 +56,7 @@ class ContratoPieza extends BaseModel
     public static function eagerLodable(): array
     {
         return [
+            'proyecto:id,nombre,estado',
             'empresaGenera:id,nombre_comercial,razon_social',
             'empresaCliente:id,nombre_comercial,razon_social',
             'tipos.autorizadoPor:id,name',
@@ -66,9 +68,15 @@ class ContratoPieza extends BaseModel
     public static function eagerListado(): array
     {
         return [
+            'proyecto:id,nombre,estado',
             'empresaGenera:id,nombre_comercial,razon_social',
             'empresaCliente:id,nombre_comercial,razon_social',
         ];
+    }
+
+    public function proyecto(): BelongsTo
+    {
+        return $this->belongsTo(Proyecto::class, 'proyecto_id');
     }
 
     public function empresaGenera(): BelongsTo
@@ -119,7 +127,9 @@ class ContratoPieza extends BaseModel
     {
         $term = trim((string) $value);
 
-        return $query->where('proyecto', 'like', '%'.$term.'%');
+        return $query->whereHas('proyecto', function ($q) use ($term) {
+            $q->where('nombre', 'like', '%'.$term.'%');
+        });
     }
 
     /**

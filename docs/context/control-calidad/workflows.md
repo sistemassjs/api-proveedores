@@ -2,11 +2,11 @@
 
 ## Generar
 
-1. La empresa activa (gerente o supervisor) elige otra empresa cliente.
-2. Indica proyecto, plazo opcional y uno o más tipos.
+1. Desde un **proyecto** (participación `aceptado`), la empresa activa elige otra empresa cliente.
+2. Indica plazo opcional y uno o más tipos (el proyecto ya viene de la ruta).
 3. Cada tipo trae nombre, clave base, piezas por kit, prefijo de serie y kits.
-4. `ContratoPiezaGeneracionService` arma clave y serie. Si una serie se repite, la API responde 422 y no guarda.
-5. El contrato queda en `borrador`.
+4. `ContratoPiezaGeneracionService` arma clave y serie (generación de piezas). Si una serie se repite, la API responde 422 y no guarda.
+5. El contrato queda en `borrador` con `proyecto_id` obligatorio.
 
 La vista previa usa el mismo servicio y no escribe en base de datos.
 

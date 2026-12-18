@@ -1,0 +1,34 @@
+# Proyectos — Front
+
+Pantallas previstas en `app-proveedores` (feature `proyecto-proveedor/`).
+
+Ruta: `/pages/proveedor/proyectos/`.
+
+Menú **Proyectos** (gerente / supervisor). Entrada principal a contratos/QC.
+
+## Listado
+
+Cards/tabla: nombre, estado, conteo de contratos, empresas. Buscar por nombre. CTA Nuevo proyecto.
+
+## Detalle = espacio
+
+Cabecera con nombre del proyecto (contexto visible solo aquí).
+
+Apartados:
+
+| Apartado | MVP |
+|----------|-----|
+| Contratos | Listado + alta bajo este proyecto |
+| Control de calidad | Mismo flujo / tab hacia contratos |
+| Presupuestos | Placeholder |
+| SPP | Placeholder |
+
+Invitar empresa y, si hay invitación pendiente hacia la empresa activa, contestar.
+
+Salir = volver al listado o menú (sin modo sticky global).
+
+## Contratos
+
+Rutas anidadas: `/pages/proveedor/proyectos/:proyectoId/contratos/…`.
+
+Sin campo texto “nombre de proyecto” en el formulario del contrato: el contexto es la ruta.

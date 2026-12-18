@@ -16,8 +16,11 @@ Los dominios de negocio son **aislados**. Este archivo lista solo lo que existe 
 | Cotizaciones ↔ legacy `cotizaciones` | **No** | Entidad Construcc distinta; no reutilizar |
 | SP → Catálogo | **No** | Endpoints de productos bajo `construcc/…` son otro dominio, mismo archivo de rutas |
 | Cualquiera → Plataforma | **Sí** | Auth, `proveedor_id`, roles/usuarios (core), storage, notificaciones infra |
-| Control de calidad → Catálogo / SP / Presupuestos / Cotizaciones | **No** | Contratos de piezas propios. Sin FK a productos, SP, presupuestos ni cotizaciones |
+| Control de calidad → Catálogo / SP / Presupuestos / Cotizaciones | **No** | Contratos propios. Sin FK a productos, SP, presupuestos ni cotizaciones |
 | Control de calidad → Plataforma | **Sí** | `proveedores` (empresa que genera y empresa cliente), `users`, storage, aviso app `gestion` |
+| Proyectos → Control de calidad / contratos | **Sí (contenedor)** | Contrato exige `proyecto_id`. Solo existen dentro del proyecto. Ver [proyectos/](./proyectos/) |
+| Proyectos → Presupuestos / SPP | **No (v1)** | Apartados UI previstos; sin FK ni conversión |
+| Proyectos → Plataforma | **Sí** | `proveedores` (creador + invitados), `users`, notificaciones app `gestion` |
 
 ## Puente Catálogo → Presupuestos (v1)
 

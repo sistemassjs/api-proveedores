@@ -1,0 +1,43 @@
+# Proyectos — Overview
+
+Dominio **contenedor** en Gestión Plus. Un proyecto es el espacio de un encargo (p. ej. *Departamentos Carranza: Renovación*) donde participan dos o más empresas (en la práctica: 2).
+
+## Propósito
+
+Centralizar lo relacionado a un encargo. En el MVP:
+
+| Apartado | Estado |
+|----------|--------|
+| Contratos (+ QC / generación de piezas) | **Obligatorio dentro del proyecto** |
+| Control de calidad (UI) | Mismo dominio de contratos; apartado visual |
+| Presupuestos | Placeholder / sin FK fina |
+| SPP | Placeholder / sin FK fina |
+
+No hay roles dentro del proyecto. Contratos y control de calidad **no existen fuera** de un proyecto.
+
+## Relación con otros dominios
+
+- **Control de calidad / contratos:** viven solo bajo `proyecto_id`. Ver [control-calidad/](../control-calidad/).
+- **Presupuestos / SPP:** apartados previstos; sin puente de datos en v1. Ver [cross-domain.md](../cross-domain.md).
+- Plataforma: `proveedores`, `users`, notificaciones app `gestion`.
+
+## Quién opera
+
+Gerente y supervisor de la empresa de la ruta. Ventas y auxiliar no entran.
+
+- Una empresa **crea** el proyecto (queda participante `aceptado`).
+- **Invita** a otra empresa → notificación; la otra **contesta** (aceptar / rechazar).
+- Si rechaza, no pasa nada grave; hay que **volver a invitar** para reintentar.
+
+## UI
+
+Espacio tipo carpeta: listado de proyectos → detalle del proyecto (solo datos de ese proyecto). Sin “modo sticky” global en toda la PWA.
+
+## Lectura
+
+| Tema | Archivo |
+|------|---------|
+| Tablas y modelos | [database.md](./database.md) |
+| Flujos | [workflows.md](./workflows.md) |
+| Rutas | [api.md](./api.md) |
+| Pantallas | [front.md](./front.md) |

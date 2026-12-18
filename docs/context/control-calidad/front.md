@@ -1,10 +1,14 @@
 # Control de calidad — Front
 
-Las pantallas viven en `app-proveedores/src/app/pages/proveedor/contrato-pieza-proveedor/`. El menú **Contratos** está en el sidebar para gerente y supervisor.
+Las pantallas viven en `app-proveedores` (hoy `contrato-pieza-proveedor/`; reubicar bajo proyectos).
 
-Ruta prevista: `/pages/proveedor/contratos-pieza/`.
+Entrada canónica: menú **Proyectos** → detalle del proyecto → apartado **Contratos**.
 
-Shell (`AppStateService`): título **Contratos**. Subtítulos: **Listado**, **Nuevo contrato**, y en el detalle el nombre del proyecto.
+Ruta prevista: `/pages/proveedor/proyectos/:proyectoId/contratos/`.
+
+Shell (`AppStateService`): título **Contratos** (o nombre del proyecto como contexto). Subtítulos: **Listado**, **Nuevo contrato**, detalle.
+
+Ver también [proyectos/front.md](../proyectos/front.md).
 
 ## Listado
 
@@ -33,7 +37,7 @@ Recorre búsqueda, filtros avanzados, pestañas de estado, tarjeta, avance y el 
 Wizard de 5 pasos en **una sola card** que llena el alto restante (sin scroll de página; scroll interno solo en listados largos). Stepper arriba, pie con **Cancelar** + «Paso N de 5» y **Anterior** / **Continuar** (en Anexos: **Revisar**). El editor de tipo lleva **Cancelar** / **Guardar tipo** en el pie del panel.
 
 1. **Empresa** — listado siempre visible; la seleccionada queda fija arriba del scroll. En edición se carga el listado de la plataforma y se fija la empresa del contrato. Infinite scroll paginado (`GET .../empresas?page&per_page&search`) y filtro search.
-2. **Datos** — cabecera con badge de cliente; grid proyecto + plazo estimado.
+2. **Datos** — cabecera con badge de cliente; plazo estimado (el proyecto es el de la ruta).
 3. **Piezas** — listado de tipos (vacío al inicio). **Agregar tipo** abre un subpaso fuera del stepper para capturar nombre, clave, prefijo, piezas por kit, cantidad (kits 1…N) y anexos del tipo (planos/fotos). Al guardar vuelve al listado. Escritorio: tabla cebra compacta; columna Anexos con conteo + **Plano** (upload directo); **A fabricar** (−/+/input) y acciones editar/borrar al final del row; móvil: cards. Total a fabricar = `kits × piezas_por_kit`. El detalle de piezas generadas se muestra en Revisión (`POST .../vista-previa`).
 4. **Anexos** — planos/fotos generales del contrato (además de los del tipo).
 5. **Revisión** — preview completo (cliente, proyecto, plazo, tipos, piezas generadas, anexos). Aquí: **Guardar borrador** (`POST` o `PUT`) y **Enviar** (`POST .../enviar`). Enviar pide ≥1 plano. En edición, al guardar se regeneran piezas y se quitan planos de pieza.

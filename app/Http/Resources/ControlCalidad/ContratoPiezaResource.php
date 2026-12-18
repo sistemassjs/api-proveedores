@@ -16,7 +16,14 @@ class ContratoPiezaResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'proyecto' => $this->proyecto,
+            'proyecto_id' => (int) $this->proyecto_id,
+            // Compat listado: nombre del proyecto (antes era string en la columna).
+            'proyecto' => $this->whenLoaded('proyecto', fn () => $this->proyecto?->nombre, $this->proyecto?->nombre),
+            'proyecto_ref' => $this->whenLoaded('proyecto', fn () => [
+                'id' => (int) $this->proyecto->id,
+                'nombre' => $this->proyecto->nombre,
+                'estado' => $this->proyecto->estado,
+            ]),
             'plazo_estimado' => $this->plazo_estimado?->format('Y-m-d'),
             'estado' => $this->estado,
             'empresa_genera' => $this->whenLoaded('empresaGenera', fn () => $this->empresaResumen($this->empresaGenera)),

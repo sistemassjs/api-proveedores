@@ -26,6 +26,7 @@ use App\Http\Controllers\EmpresaConstruccController;
 use App\Http\Controllers\OrdenCompraSolicitudPagoController;
 use App\Http\Controllers\ProveedorOrdenCompraController;
 use App\Http\Controllers\ProveedorContratoPiezaController;
+use App\Http\Controllers\ProveedorProyectoController;
 use App\Http\Controllers\ProveedorPresupuestoController;
 use App\Http\Controllers\ProveedorPresupuestoCarteraClientesController;
 use App\Http\Controllers\ProveedorPresupuestoCatalogoConceptosController;
@@ -530,7 +531,46 @@ Route::prefix('proveedores')
             });
 
         /**
-         * CONTROL DE CALIDAD — CONTRATOS DE PIEZAS
+         * PROYECTOS — espacio multiempresa
+         * @see docs/context/proyectos/api.md
+         */
+        Route::prefix('{proveedor}/proyectos')
+            ->middleware(['proveedor.access'])
+            ->group(function () {
+                Route::get('/', [ProveedorProyectoController::class, 'index']);
+                Route::post('/', [ProveedorProyectoController::class, 'store']);
+                Route::get('/{proyecto}', [ProveedorProyectoController::class, 'show']);
+                Route::put('/{proyecto}', [ProveedorProyectoController::class, 'update']);
+                Route::delete('/{proyecto}', [ProveedorProyectoController::class, 'destroy']);
+                Route::post('/{proyecto}/invitar', [ProveedorProyectoController::class, 'invitar']);
+                Route::post('/{proyecto}/contestar', [ProveedorProyectoController::class, 'contestar']);
+
+                /**
+                 * Contratos (QC) anidados bajo proyecto
+                 * @see docs/context/control-calidad/api.md
+                 */
+                Route::prefix('{proyecto}/contratos')
+                    ->group(function () {
+                        Route::get('/empresas', [ProveedorContratoPiezaController::class, 'empresas']);
+                        Route::post('/vista-previa', [ProveedorContratoPiezaController::class, 'vistaPrevia']);
+                        Route::get('/', [ProveedorContratoPiezaController::class, 'index']);
+                        Route::post('/', [ProveedorContratoPiezaController::class, 'store']);
+                        Route::get('/{contrato}', [ProveedorContratoPiezaController::class, 'show']);
+                        Route::put('/{contrato}', [ProveedorContratoPiezaController::class, 'update']);
+                        Route::delete('/{contrato}', [ProveedorContratoPiezaController::class, 'destroy']);
+                        Route::post('/{contrato}/enviar', [ProveedorContratoPiezaController::class, 'enviar']);
+                        Route::post('/{contrato}/archivos', [ProveedorContratoPiezaController::class, 'storeArchivo']);
+                        Route::delete('/{contrato}/archivos/{archivo}', [ProveedorContratoPiezaController::class, 'destroyArchivo']);
+                        Route::post('/{contrato}/archivos/{archivo}/autorizar', [ProveedorContratoPiezaController::class, 'autorizarArchivo']);
+                        Route::post('/{contrato}/archivos/{archivo}/rechazar', [ProveedorContratoPiezaController::class, 'rechazarArchivo']);
+                        Route::post('/{contrato}/piezas/{pieza}/archivos', [ProveedorContratoPiezaController::class, 'storeArchivoPieza']);
+                        Route::post('/{contrato}/tipos/{tipo}/autorizar', [ProveedorContratoPiezaController::class, 'autorizarTipo']);
+                        Route::post('/{contrato}/tipos/{tipo}/rechazar', [ProveedorContratoPiezaController::class, 'rechazarTipo']);
+                    });
+            });
+
+        /**
+         * CONTROL DE CALIDAD — LEGACY contratos-pieza (deprecado; usar …/proyectos/{proyecto}/contratos)
          * @see docs/context/control-calidad/api.md
          */
         Route::prefix('{proveedor}/contratos-pieza')
