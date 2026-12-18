@@ -23,6 +23,14 @@ class ProyectoEmpresaResource extends JsonResource
                 'id' => (int) $this->proveedor->id,
                 'nombre_comercial' => $this->proveedor->nombre_comercial,
                 'razon_social' => $this->proveedor->razon_social,
+                'rfc' => $this->proveedor->rfc,
+                'email' => $this->proveedor->email,
+                'telefono' => $this->proveedor->telefono,
+                'direccion_empresa' => $this->proveedor->direccion_empresa,
+                'contacto_nombre' => $this->proveedor->contacto_nombre,
+                'contacto_cargo' => $this->proveedor->contacto_cargo,
+                'contacto_telefono' => $this->proveedor->contacto_telefono,
+                'contacto_correo' => $this->proveedor->contacto_correo,
             ]),
         ];
     }

@@ -57,7 +57,11 @@ class ContratoPiezaResource extends JsonResource
      *   rfc: ?string,
      *   email: ?string,
      *   telefono: ?string,
-     *   direccion_empresa: ?string
+     *   direccion_empresa: ?string,
+     *   contacto_nombre: ?string,
+     *   contacto_cargo: ?string,
+     *   contacto_telefono: ?string,
+     *   contacto_correo: ?string
      * }
      */
     private function empresaResumen(mixed $empresa): array
@@ -76,6 +80,10 @@ class ContratoPiezaResource extends JsonResource
             'email' => $empresa->email,
             'telefono' => $telefono !== '' ? $telefono : null,
             'direccion_empresa' => $empresa->direccion_empresa,
+            'contacto_nombre' => $empresa->contacto_nombre,
+            'contacto_cargo' => $empresa->contacto_cargo,
+            'contacto_telefono' => $empresa->contacto_telefono,
+            'contacto_correo' => $empresa->contacto_correo,
         ];
     }
 }

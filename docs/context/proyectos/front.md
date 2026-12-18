@@ -23,7 +23,7 @@ Apartados:
 | Presupuestos | Placeholder |
 | SPP | Placeholder |
 
-Invitar empresa y, si hay invitación pendiente hacia la empresa activa, contestar.
+Invitar empresa (modal de búsqueda → `empresas-para-invitar` + `invitar`) y, si hay invitación pendiente hacia la empresa activa, banner para contestar (`aceptar` / `rechazar`). Reinvitar desde filas `rechazado`.
 
 Salir = volver al listado o menú (sin modo sticky global).
 

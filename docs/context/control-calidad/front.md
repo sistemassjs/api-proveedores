@@ -7,7 +7,9 @@ Entrada canónica: menú **Proyectos** → detalle del proyecto → apartado **C
 Ruta canónica: `/pages/proveedor/proyectos/:proyectoId/contratos/`  
 (`crear`, `editar/:id`, `detalle/:id`).
 
-Shell (`AppStateService`): título **Contratos** (o nombre del proyecto como contexto). Subtítulos: **Listado**, **Nuevo contrato**, detalle.
+Shell (`AppStateService`): `Proyectos: #id Nombre` + subtítulo del subdominio (`Contratos`, `Nuevo contrato`, etc.).
+
+Sub-header: breadcrumb clicable `Proyectos › #id Nombre › Contratos › Contrato #n` (último tramo = ubicación actual). Menú Empresas/Contratos/Calidad en lateral (desktop) o tabs abajo (móvil).
 
 Deep-link notificación envío: `/pages/proveedor/proyectos/{proyectoId}/contratos/detalle/{contratoId}`.
 
@@ -39,9 +41,13 @@ Recorre búsqueda, filtros avanzados, pestañas de estado, tarjeta, avance y el 
 
 **Una sola pantalla**, embebida en el detalle del proyecto (panel de contenido junto a «En este proyecto»). No sale del contexto: hero + menú lateral/tabs del proyecto se mantienen. Contraparte desde empresas aceptadas del proyecto (sin paso de empresa).
 
-Secciones en el mismo scroll: **Datos** (plazo) → **Tipos de pieza** → **Anexos** → **Resumen** compacto. Pie fijo: **Cancelar** / **Guardar borrador** / **Enviar** (≥1 plano). El editor de tipo es un panel interno (**Cancelar** / **Guardar tipo**).
+Secciones en el mismo scroll: **Contexto** (nombre del proyecto + fichas Genera/Cliente con representante) → **Datos** (plazo) → **Tipos de pieza** → **Anexos globales** → **Resumen** compacto. En escritorio, Datos y Anexos van en dos columnas. Pie fijo: **Cancelar** / **Guardar borrador** / **Enviar** (≥1 plano). El editor de tipo es un panel interno (**Cancelar** / **Guardar tipo**).
+
+**Anexos:** solo a nivel contrato. **Planos** (autorizables por el cliente; obligatorios para enviar) y **Fotos** (referencia; no se autorizan). No hay anexos “por tipo” en el alta (antes confundían porque la API los guardaba como globales).
 
 Campos de contrato: descripción, UUID auto, plazo con atajos (Hoy, Mañana, Próxima Semana, etc.). Tipos: nombre, clave, cantidad + unidad de medida (sin prefijo ni piezas por kit). Textos capitalizados. Escritorio: tabla; móvil: cards. Total = `cantidad`. Vista previa vía `POST .../vista-previa`. En edición (`editar/:id`) se regeneran piezas.
+
+`empresa_genera` / `empresa_cliente` incluyen contacto: `contacto_nombre`, `contacto_cargo`, `contacto_telefono`, `contacto_correo`.
 
 CTA **Nuevo contrato** (detalle o listado) abre el form embebido (`?nuevoContrato=1`). Cancelar/guardar vuelve al apartado Contratos del mismo proyecto.
 
@@ -61,7 +67,7 @@ Pantalla de detalle (Gestión `#006eff`) con scroll de página: **dos cards** se
 
 Móvil: apilado. ≥640: fichas en 2 columnas; barras + donut en fila. ≥1024: márgenes laterales 144px.
 
-`empresa_genera` / `empresa_cliente` en el resource incluyen `logo`, `rfc`, `email`, `telefono`, `direccion_empresa`.
+`empresa_genera` / `empresa_cliente` en el resource incluyen `logo`, `rfc`, `email`, `telefono`, `direccion_empresa` y datos de representante (`contacto_*`).
 
 Anexos/Piezas: listados con scroll interno. Acciones de edición en el subheader si el generador puede editar. Cliente en `enviado`: autoriza/rechaza planos y tipos.
 

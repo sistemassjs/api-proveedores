@@ -149,6 +149,45 @@ class ProveedorProyectoController extends Controller
         return $this->success(null, 'Proyecto eliminado.');
     }
 
+    public function empresasParaInvitar(Request $request, Proveedor $proveedor, Proyecto $proyecto): JsonResponse
+    {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->soloParticipanteAceptado($proveedor, $proyecto)) {
+            return $respuesta;
+        }
+
+        $excluir = ProyectoEmpresa::query()
+            ->where('proyecto_id', $proyecto->id)
+            ->whereIn('estado', [
+                ProyectoEmpresa::ESTADO_ACEPTADO,
+                ProyectoEmpresa::ESTADO_PENDIENTE,
+            ])
+            ->pluck('proveedor_id')
+            ->push((int) $proveedor->id)
+            ->unique()
+            ->all();
+
+        $buscar = trim((string) $request->input('search', ''));
+        $perPage = min(max((int) $request->input('per_page', 20), 1), 50);
+
+        $query = Proveedor::query()
+            ->whereNotIn('id', $excluir)
+            ->orderBy('nombre_comercial')
+            ->select(['id', 'nombre_comercial', 'razon_social', 'rfc']);
+
+        if ($buscar !== '') {
+            $query->filter(['search' => $buscar]);
+        }
+
+        return $this->paginated(
+            $query->paginate($perPage),
+            'Empresas candidatas.'
+        );
+    }
+
     public function invitar(InvitarProyectoRequest $request, Proveedor $proveedor, Proyecto $proyecto): JsonResponse
     {
         if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {

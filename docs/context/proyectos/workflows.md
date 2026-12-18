@@ -9,13 +9,14 @@
 ## Invitar
 
 1. Una empresa ya participante (`aceptado`) invita a otra (`proveedor_id` distinto).
-2. Alta o actualización de `proyecto_empresas` a `pendiente`; `invitado_en` = now.
-3. Notificación a gerente/supervisor de la empresa invitada (app `gestion`).
-4. Si el estado era `rechazado`, `invitar` de nuevo lo deja en `pendiente` (reinvitar).
+2. Antes puede buscar candidatas con `GET …/empresas-para-invitar` (excluye aceptadas/pendientes y a sí misma).
+3. Alta o actualización de `proyecto_empresas` a `pendiente`; `invitado_en` = now.
+4. Notificación a gerente/supervisor de la empresa invitada (app `gestion`; deep-link al detalle).
+5. Si el estado era `rechazado`, `invitar` de nuevo lo deja en `pendiente` (reinvitar).
 
 ## Contestar
 
-1. La empresa invitada (ruta `{proveedor}` = ella) contesta con `aceptar: true|false`.
+1. La empresa invitada (ruta `{proveedor}` = ella) contesta con `aceptar: true|false` desde el detalle (banner) o API.
 2. Solo aplica si está en `pendiente`.
 3. `aceptado` o `rechazado`; `respondido_en` = now.
 4. Rechazar no borra el proyecto ni bloquea a la creadora; para volver hace falta reinvitar.

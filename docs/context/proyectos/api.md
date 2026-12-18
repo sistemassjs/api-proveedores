@@ -17,10 +17,13 @@ Respuesta `ApiResponse`: `status`, `code`, `message`, `data`, `errors`.
 | `GET` | `/{proyecto}` | Detalle + empresas + conteos |
 | `PUT` | `/{proyecto}` | Editar |
 | `DELETE` | `/{proyecto}` | Eliminar (reglas: ver workflows) |
+| `GET` | `/{proyecto}/empresas-para-invitar` | Buscar empresas candidatas (`search`, `per_page`) |
 | `POST` | `/{proyecto}/invitar` | Body `proveedor_id` → `pendiente` + notificación |
 | `POST` | `/{proyecto}/contestar` | Body `aceptar` bool → `aceptado` / `rechazado` |
 
 `{proveedor}` = empresa con la que opera el usuario. Invitar y contestar usan esa identidad.
+
+`empresas-para-invitar` exige participación `aceptado` (o ser la creadora). Excluye la empresa activa y las ya `aceptado`/`pendiente`; las `rechazado` sí aparecen (reinvitar).
 
 Reinvitar = volver a llamar `invitar` sobre un `rechazado` (pasa otra vez a `pendiente`).
 
