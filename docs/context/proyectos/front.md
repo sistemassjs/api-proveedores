@@ -29,6 +29,8 @@ Salir = volver al listado o menú (sin modo sticky global).
 
 ## Contratos
 
-Rutas anidadas: `/pages/proveedor/proyectos/:proyectoId/contratos/…`.
+Listado, alta, edición y detalle viven **embebidos** en el detalle del proyecto (`/pages/proveedor/proyectos/:proyectoId` + query `nuevoContrato` / `editarContrato` / `contratoId`). Las rutas legacy `…/contratos/…` redirigen al hub.
 
-Sin campo texto “nombre de proyecto” en el formulario del contrato: el contexto es la ruta.
+Sin campo texto “nombre de proyecto” en el formulario del contrato: el contexto es la ruta / el shell del proyecto.
+
+Detalle en [control-calidad/front.md](../control-calidad/front.md).
