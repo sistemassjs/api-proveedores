@@ -116,12 +116,12 @@ class ContratoPieza extends BaseModel
 
     public function puedeEditar(): bool
     {
-        return in_array($this->estado, [self::ESTADO_BORRADOR, self::ESTADO_REQUIERE_CAMBIOS], true);
+        return true;
     }
 
     public function puedeEnviar(): bool
     {
-        return $this->puedeEditar();
+        return in_array($this->estado, [self::ESTADO_BORRADOR, self::ESTADO_REQUIERE_CAMBIOS], true);
     }
 
     /**

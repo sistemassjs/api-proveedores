@@ -1,12 +1,12 @@
 # Control de calidad — Overview
 
-Dominio **aislado** bajo **Proyectos**. Los contratos (recurso API `contratos`) existen **solo** dentro de un proyecto. Una empresa genera el contrato y la otra autoriza planos y tipos; el MVP incluye **generación de piezas** (clave/serie por cantidad).
+Dominio **aislado** bajo **Proyectos**. Los contratos (recurso API `contratos`) existen **solo** dentro de un proyecto. Una empresa genera el contrato y la otra autoriza planos y conceptos (API: `tipos`); el MVP incluye **generación de piezas** (clave/serie por cantidad).
 
 No usa catálogo, solicitudes de pago, presupuestos ni cotizaciones. Contenedor: [proyectos/](../proyectos/). Plataforma: empresas (`proveedores`), usuarios, storage y avisos de la app `gestion`.
 
 ## Propósito
 
-Cargar un contrato con tipos (piezas en el MVP), generar clave y serie, adjuntar planos y dejar que la empresa cliente autorice o rechace.
+Cargar un contrato con conceptos (API `tipos`; piezas generadas en el MVP), generar clave y serie, adjuntar planos y dejar que la empresa cliente autorice o rechace.
 
 La pieza terminada (foto, ubicación, confirmación del dispositivo) y las fichas de revisión quedan en este mismo dominio, todavía sin modelo ni ruta.
 
@@ -29,8 +29,8 @@ La pieza terminada (foto, ubicación, confirmación del dispositivo) y las ficha
 
 Gerente y supervisor de la empresa de la ruta. Ventas y auxiliar no entran. No hay roles nuevos de proyecto.
 
-- Quien genera crea, edita el borrador, sube archivos y envía.
-- La empresa cliente consulta lo recibido (sin borradores) y autoriza o rechaza.
+- Quien genera crea, edita el contrato, sube archivos y envía.
+- La empresa cliente consulta lo recibido (sin borradores), puede editar el contrato y autoriza o rechaza.
 - Ambas deben estar en el proyecto (participación `aceptado`), salvo reglas de transición documentadas en proyectos.
 
 ## Numeración (generación de piezas)

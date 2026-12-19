@@ -26,7 +26,7 @@ Requests: `App\Http\Requests\ControlCalidad\`.
 | `GET` | `/` | Listado **de ese proyecto** |
 | `POST` | `/` | Crear borrador (`proyecto_id` = ruta) |
 | `GET` | `/{contrato}` | Detalle |
-| `PUT` | `/{contrato}` | Editar borrador o requiere cambios |
+| `PUT` | `/{contrato}` | Editar (Genera o Cliente; cualquier estado visible) |
 | `DELETE` | `/{contrato}` | Borrar borrador |
 | `POST` | `/{contrato}/enviar` | Enviar |
 | `POST` | `/{contrato}/archivos` | Plano o foto del contrato |

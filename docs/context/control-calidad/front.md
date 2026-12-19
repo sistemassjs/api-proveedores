@@ -28,7 +28,7 @@ Ver también [proyectos/front.md](../proyectos/front.md). Implementación UI: ch
 
 Embebido en el panel del proyecto (junto a «En este proyecto»). Búsqueda y conteo. Botón **Nuevo contrato**. Un solo listado: une generados y recibidos del proyecto (sin filtro de segmento en UI).
 
-Cada tarjeta: folio `CTR-###` / nombre, detalle (tipos/piezas), plazo, estado y barra de avance. El vacío ofrece crear el primero **en este proyecto**.
+Cada tarjeta: folio `CTR-###` / nombre, detalle (conceptos/piezas), plazo, estado y barra de avance. Si la empresa en sesión es Genera o Cliente del contrato, la tarjeta muestra **Editar** (`?editarContrato=:id`) en cualquier estado. El vacío ofrece crear el primero **en este proyecto**.
 
 Filtro de estados (pills): **Todos**, **Enviado**, **Autorizado**, **Rechazado** (`requiere_cambios`), **Completado**. Escritorio: tabla con cabecera. Móvil: cards. `borrador` sale en Todos, sin filtro propio.
 
@@ -40,9 +40,9 @@ Mismo mecanismo que el resto de la app: Driver.js, `guideKey` en `app-sub-header
 
 | Clave | Alcance |
 |-------|---------|
-| `contratos-pieza-listado` | búsqueda, filtros, estados, card, avance, + nuevo |
-| `contratos-pieza-formulario` | contexto, datos, piezas, anexos, resumen, Cancelar / Borrador / Enviar |
-| `contratos-pieza-detalle` | datos, tabs, empresas, avance, planos, fotos, tipo + Editar / Enviar / Eliminar (cada botón un paso) |
+| `contratos-pieza-listado` | búsqueda, filtros, estados, card, Editar (si aplica), avance, + nuevo |
+| `contratos-pieza-formulario` | contexto, datos, conceptos, anexos, Cancelar / Borrador / Enviar |
+| `contratos-pieza-detalle` | datos, tabs, empresas, avance, planos, fotos, concepto + Editar / Enviar / Eliminar (cada botón un paso) |
 
 | Pieza | Ruta |
 |-------|------|
@@ -53,21 +53,21 @@ Mismo mecanismo que el resto de la app: Driver.js, `guideKey` en `app-sub-header
 
 **Una sola pantalla**, embebida en el detalle del proyecto (panel de contenido junto a «En este proyecto»). No sale del contexto: menú lateral/tabs del proyecto se mantienen. Contraparte desde empresas aceptadas del proyecto (sin paso de empresa).
 
-Secciones en el mismo scroll (layout **vertical**): **Contexto** (fichas Genera/Cliente) → **Datos** (nombre, folio auto, UUID, plazo, descripción) → **Tipos de pieza** → **Anexos globales** → **Resumen**. Pie fijo: **Cancelar** / **Guardar borrador** / **Enviar** (≥1 plano). Alta/edición de tipo: **modal sheet** con `app-matriz-unidad-select`.
+Secciones en el mismo scroll (layout **vertical**): **Contexto** (fichas Genera/Cliente) → **Datos** (nombre, folio auto, UUID, plazo, descripción) → **Conceptos** → **Anexos globales**. Alta/edición de concepto: **modal sheet** con `app-matriz-unidad-select`. Acciones en subheader del hub: **Cancelar** / **Borrador** / **Enviar** (≥1 plano).
 
 Campos: **nombre**, **folio** (`CTR-###`, consecutivo por proyecto; preview `next-folio`), descripción, UUID auto, plazo. Tipos: nombre, clave (capitalizada), cantidad + unidad.
 
-CTA **Nuevo contrato** abre el form embebido (`?nuevoContrato=1`). Editar desde el detalle abre `?editarContrato=:id`. Cancelar/guardar vuelve al listado o al detalle del mismo proyecto.
+CTA **Nuevo contrato** abre el form embebido (`?nuevoContrato=1`). Editar (tarjeta del listado o icono del subheader del detalle) abre `?editarContrato=:id` para Genera o Cliente, en cualquier estado. El icono de editar del detalle está siempre en el subheader, a la izquierda del tutorial. Cancelar/guardar vuelve al listado o al detalle del mismo proyecto.
 
 ## Detalle
 
 Embebido en el mismo panel del proyecto (`?contratoId=:id`).
 
-**Subheader del proyecto:** sin back button; breadcrumb clicable (`Proyectos › #id Nombre › Contratos › Detalle`). Acciones **Editar / Enviar / Eliminar** en el slot de acciones del subheader (mismo patrón frosted que el resto de la app), visibles si el generador puede editar.
+**Subheader del proyecto:** sin back button; breadcrumb clicable (`Proyectos › #id Nombre › Contratos › Detalle`). **Editar** aparece siempre en el slot de acciones del subheader al abrir el detalle, sin importar el estado. **Enviar** solo si Genera y el contrato está en `borrador` o `requiere_cambios`. **Eliminar** solo si Genera y el contrato está en `borrador`.
 
-**Card de datos (compacta):** folio `CTR-###` + nombre; UUID completo (chip); plazo y descripción. Anillos pequeños (tipos / piezas / % avance) a la derecha en desktop y debajo en móvil. Sin badge de estado (el estado vive en el subtítulo del shell).
+**Card de datos (compacta):** folio `CTR-###` + nombre; plazo y descripción. Anillos pequeños (conceptos / piezas / % avance) a la derecha en desktop y debajo en móvil. Sin badge de estado (el estado vive en el subtítulo del shell).
 
-**Card panel:** tabs Resumen (fichas Genera/Cliente + avance) / Anexos / Piezas. Cliente en `enviado`: autoriza/rechaza planos y tipos.
+**Card panel:** tabs Resumen (fichas Genera/Cliente + avance) / Anexos / Conceptos. Cliente en `enviado`: autoriza/rechaza planos y conceptos.
 
 Deep-link y rutas legacy `…/contratos/detalle/:id` abren el hub con `?contratoId=:id`.
 

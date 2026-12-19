@@ -83,8 +83,8 @@ class VistaPreviaContratoPiezaRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'tipos.required' => 'Agrega al menos un tipo de pieza.',
-            'tipos.*.nombre.required' => 'El nombre del tipo de pieza es obligatorio.',
+            'tipos.required' => 'Agrega al menos un concepto.',
+            'tipos.*.nombre.required' => 'El nombre del concepto es obligatorio.',
             'tipos.*.clave_base.required' => 'La clave base es obligatoria.',
             'tipos.*.cantidad.required' => 'La cantidad es obligatoria.',
             'tipos.*.unidad_medida.required' => 'La unidad de medida es obligatoria.',

@@ -7,7 +7,7 @@ Migración: `2026_12_12_144945_create_contratos_pieza_tables`.
 | Model | Tabla | Rol |
 |-------|-------|-----|
 | `ContratoPieza` (API recurso **contratos**; rename de clase pendiente) | `contratos_pieza` | Contrato entre dos empresas, bajo un proyecto |
-| `ContratoPiezaTipo` | `contrato_pieza_tipos` | Tipo capturado en el formulario y su autorización |
+| `ContratoPiezaTipo` | `contrato_pieza_tipos` | Concepto (UI) capturado en el formulario y su autorización |
 | `PiezaContrato` | `piezas_contrato` | Ítem generado (clave y serie) — generación de piezas del MVP |
 | `ArchivoContratoPieza` | `archivos_contrato_pieza` | Plano, foto o plano de un ítem |
 
@@ -46,7 +46,7 @@ La cantidad contratada no es columna: es el conteo de `piezas_contrato`.
 |---------|--------|
 | `contrato_pieza_id` | Cascade al borrar el contrato |
 | `orden` | Orden del formulario |
-| `nombre` | Tipo de pieza |
+| `nombre` | Concepto (UI); técnico: tipo |
 | `clave_base` | Sin consecutivo. Ej. `mnt-190-20430` |
 | `cantidad` | Entero ≥1. Piezas a generar (1…N) |
 | `unidad_medida` | Snapshot texto (ej. `Pieza`, `Metro`). Sin FK a catálogo |
@@ -69,7 +69,7 @@ La cantidad contratada no es columna: es el conteo de `piezas_contrato`.
 
 Única por `(contrato_pieza_id, serie)`.
 
-Al editar un borrador o un contrato que requiere cambios, el servicio borra los planos de pieza y vuelve a crear tipos y piezas.
+Al editar un contrato, el servicio borra los planos de pieza y vuelve a crear tipos y piezas.
 
 ## ArchivoContratoPieza
 

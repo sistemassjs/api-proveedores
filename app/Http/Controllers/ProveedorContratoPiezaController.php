@@ -216,12 +216,12 @@ class ProveedorContratoPiezaController extends Controller
             return $respuesta;
         }
 
-        if ($respuesta = $this->soloQuienGenera($proveedor, $contrato)) {
+        if ($respuesta = $this->visiblePara($proveedor, $contrato)) {
             return $respuesta;
         }
 
         if (! $contrato->puedeEditar()) {
-            return $this->error('El contrato ya no se puede editar.', null, 422);
+            return $this->error('El contrato no se puede editar.', null, 422);
         }
 
         if ($respuesta = $this->requerirProyectoRuta($request)) {
@@ -299,7 +299,7 @@ class ProveedorContratoPiezaController extends Controller
         ]);
 
         if ((int) $contrato->tipos_count < 1 || (int) $contrato->piezas_count < 1) {
-            return $this->error('El contrato necesita al menos un tipo de pieza con piezas generadas.', null, 422);
+            return $this->error('El contrato necesita al menos un concepto con piezas generadas.', null, 422);
         }
 
         if ((int) $contrato->planos_count < 1) {
@@ -329,7 +329,7 @@ class ProveedorContratoPiezaController extends Controller
             return $respuesta;
         }
 
-        if ($respuesta = $this->soloQuienGenera($proveedor, $contrato)) {
+        if ($respuesta = $this->visiblePara($proveedor, $contrato)) {
             return $respuesta;
         }
 
@@ -368,7 +368,7 @@ class ProveedorContratoPiezaController extends Controller
             return $respuesta;
         }
 
-        if ($respuesta = $this->soloQuienGenera($proveedor, $contrato)) {
+        if ($respuesta = $this->visiblePara($proveedor, $contrato)) {
             return $respuesta;
         }
 
@@ -408,7 +408,7 @@ class ProveedorContratoPiezaController extends Controller
             return $respuesta;
         }
 
-        if ($respuesta = $this->soloQuienGenera($proveedor, $contrato)) {
+        if ($respuesta = $this->visiblePara($proveedor, $contrato)) {
             return $respuesta;
         }
 
@@ -500,7 +500,7 @@ class ProveedorContratoPiezaController extends Controller
         }
 
         if ((int) $tipo->contrato_pieza_id !== (int) $contrato->id) {
-            return $this->error('El tipo de pieza no pertenece a este contrato.', null, 404);
+            return $this->error('El concepto no pertenece a este contrato.', null, 404);
         }
 
         if ($contrato->estado !== ContratoPieza::ESTADO_ENVIADO) {
@@ -520,7 +520,7 @@ class ProveedorContratoPiezaController extends Controller
 
         return $this->success(
             new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
-            $autoriza ? 'Tipo de pieza autorizado.' : 'Tipo de pieza rechazado.'
+            $autoriza ? 'Concepto autorizado.' : 'Concepto rechazado.'
         );
     }
 

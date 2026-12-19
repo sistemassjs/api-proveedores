@@ -84,7 +84,7 @@ class ContratoPiezaEnviadoNotification extends Notification implements ShouldBro
         return $this->withClientAppMeta($this->withNotificationCorrelationId([
             'tipo' => 'Control de calidad',
             'titulo' => 'Contrato de piezas por autorizar',
-            'mensaje' => 'El proyecto '.$this->nombreProyecto().' está listo para autorizar planos y tipos de pieza.',
+            'mensaje' => 'El proyecto '.$this->nombreProyecto().' está listo para autorizar planos y conceptos.',
             'icono' => '',
             'data' => [
                 'id' => $this->contrato->id,
