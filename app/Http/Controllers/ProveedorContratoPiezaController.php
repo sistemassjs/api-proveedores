@@ -292,18 +292,10 @@ class ProveedorContratoPiezaController extends Controller
             return $this->error('El contrato no se puede enviar en su estado actual.', null, 422);
         }
 
-        $contrato->loadCount([
-            'tipos',
-            'piezas',
-            'archivos as planos_count' => fn ($query) => $query->where('alcance', ArchivoContratoPieza::ALCANCE_PLANO),
-        ]);
+        $contrato->loadCount(['tipos', 'piezas']);
 
         if ((int) $contrato->tipos_count < 1 || (int) $contrato->piezas_count < 1) {
             return $this->error('El contrato necesita al menos un concepto con piezas generadas.', null, 422);
-        }
-
-        if ((int) $contrato->planos_count < 1) {
-            return $this->error('El contrato necesita al menos un plano para enviarse.', null, 422);
         }
 
         DB::transaction(function () use ($contrato) {

@@ -27,7 +27,7 @@ class GuardarContratoPiezaRequest extends FormRequest
 
         if ($this->filled('nombre')) {
             $this->merge([
-                'nombre' => $this->capitalizar((string) $this->input('nombre')),
+                'nombre' => trim((string) $this->input('nombre')),
             ]);
         }
 

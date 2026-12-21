@@ -28,7 +28,7 @@ Requests: `App\Http\Requests\ControlCalidad\`.
 | `GET` | `/{contrato}` | Detalle |
 | `PUT` | `/{contrato}` | Editar (Genera o Cliente; cualquier estado visible) |
 | `DELETE` | `/{contrato}` | Borrar borrador |
-| `POST` | `/{contrato}/enviar` | Enviar |
+| `POST` | `/{contrato}/enviar` | Enviar. Requiere al menos un concepto con piezas. Los planos son opcionales. |
 | `POST` | `/{contrato}/archivos` | Plano o foto del contrato |
 | `POST` | `/{contrato}/piezas/{pieza}/archivos` | Planos del ítem generado |
 | `DELETE` | `/{contrato}/archivos/{archivo}` | Quitar archivo editable |
@@ -66,7 +66,7 @@ Query: `segmento=generados|recibidos` (default `generados`), `search`, `estado`,
 }
 ```
 
-`proyecto_id` sale de la ruta (no va en el body). `uuid` opcional al crear (si falta, lo genera el API). `nombre` obligatorio (identificador del contrato). `folio` lo asigna el API al crear (consecutivo por proyecto; etiqueta `CTR-001`). Preview: `GET …/contratos/next-folio`. `empresa_cliente_id` tiene que existir, ser distinta de la empresa de la ruta y preferible participante `aceptado` del proyecto. `clave_base`: letras, números y guiones; no se repite entre tipos del mismo contrato. `cantidad` 1–9999. `unidad_medida` snapshot (códigos catálogo PPTOs, p. ej. `pza`; sin Title Case).
+`proyecto_id` sale de la ruta (no va en el body). `uuid` opcional al crear (si falta, lo genera el API). `nombre` obligatorio (identificador del contrato); se guarda tal como lo envía el usuario. `folio` lo asigna el API al crear (consecutivo por proyecto; etiqueta `CTR-001`). Preview: `GET …/contratos/next-folio`. `empresa_cliente_id` tiene que existir, ser distinta de la empresa de la ruta y preferible participante `aceptado` del proyecto. `clave_base`: letras, números y guiones; no se repite entre tipos del mismo contrato. `cantidad` 1–9999. `unidad_medida` snapshot (códigos catálogo PPTOs, p. ej. `pza`; sin Title Case).
 
 ## Archivos
 

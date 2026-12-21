@@ -53,9 +53,9 @@ Mismo mecanismo que el resto de la app: Driver.js, `guideKey` en `app-sub-header
 
 **Una sola pantalla**, embebida en el detalle del proyecto (panel de contenido junto a «En este proyecto»). No sale del contexto: menú lateral/tabs del proyecto se mantienen. Contraparte desde empresas aceptadas del proyecto (sin paso de empresa).
 
-Secciones en el mismo scroll (layout **vertical**): **Contexto** (fichas Genera/Cliente) → **Datos** (nombre, folio auto, UUID, plazo, descripción) → **Conceptos** → **Anexos globales**. Alta/edición de concepto: **modal sheet** con `app-matriz-unidad-select`. Acciones en subheader del hub: **Cancelar** / **Borrador** / **Enviar** (≥1 plano).
+Secciones en el mismo scroll (layout **vertical**): **Contexto** (fichas Genera/Cliente) → **Datos** (nombre, folio auto, UUID, plazo, descripción) → **Conceptos** → **Anexos globales**. Alta/edición de concepto: **modal sheet** con campos de nombre y clave en el mismo control compacto del contrato, y `app-matriz-unidad-select`. En móvil, cada card de concepto agregado muestra cantidad y unidad en una línea compacta y abre ese detalle al tocarla; la cantidad no se edita desde la card. El botón para quitar el concepto está en la esquina superior y pide confirmación. Acciones en subheader del hub: **Cancelar** / **Borrador** / **Enviar**. Los planos son opcionales.
 
-Campos: **nombre**, **folio** (`CTR-###`, consecutivo por proyecto; preview `next-folio`), descripción, UUID auto, plazo. Tipos: nombre, clave (capitalizada), cantidad + unidad.
+Campos: **nombre** (se conserva el texto que escribe el usuario), **folio** (`CTR-###`, consecutivo por proyecto; preview `next-folio`), descripción, UUID auto, plazo. Tipos: nombre, clave (capitalizada), cantidad + unidad.
 
 CTA **Nuevo contrato** abre el form embebido (`?nuevoContrato=1`). Editar (tarjeta del listado o icono del subheader del detalle) abre `?editarContrato=:id` para Genera o Cliente, en cualquier estado. El icono de editar del detalle está siempre en el subheader, a la izquierda del tutorial. Cancelar/guardar vuelve al listado o al detalle del mismo proyecto.
 

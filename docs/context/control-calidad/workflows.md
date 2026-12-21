@@ -18,7 +18,7 @@ Solo se borra en `borrador`. Se eliminan los archivos del disco y el registro.
 
 ## Enviar
 
-Hace falta al menos un concepto con piezas y al menos un plano.
+Hace falta al menos un concepto con piezas. Los planos son opcionales.
 
 Al enviar:
 
@@ -33,7 +33,7 @@ La empresa cliente no ve borradores.
 Con el contrato en `enviado`, la empresa cliente autoriza o rechaza cada plano y cada tipo. El rechazo lleva motivo.
 
 - Si algo queda rechazado, el contrato pasa a `requiere_cambios`.
-- Si todos los planos y todos los conceptos quedan autorizados, pasa a `autorizado`.
+- Si todos los conceptos quedan autorizados y no hay planos pendientes o rechazados, pasa a `autorizado`. Sin planos, basta con autorizar los conceptos.
 - Si todavía hay pendientes y no hay rechazos, sigue en `enviado`.
 
 Fotos y planos de pieza no entran en esa decisión.

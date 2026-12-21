@@ -133,7 +133,7 @@ class ContratoPiezaGeneracionService
         $tipos = $contrato->tipos;
         $planos = $contrato->archivos->where('alcance', ArchivoContratoPieza::ALCANCE_PLANO)->values();
 
-        if ($tipos->isEmpty() || $planos->isEmpty()) {
+        if ($tipos->isEmpty()) {
             return;
         }
 
