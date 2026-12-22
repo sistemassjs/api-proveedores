@@ -7,6 +7,7 @@ use App\Http\Requests\ControlCalidad\GuardarContratoPiezaRequest;
 use App\Http\Requests\ControlCalidad\RechazarContratoPiezaRequest;
 use App\Http\Requests\ControlCalidad\StoreArchivoContratoPiezaRequest;
 use App\Http\Requests\ControlCalidad\StoreArchivoPiezaContratoRequest;
+use App\Http\Requests\ControlCalidad\StoreArchivoTipoContratoRequest;
 use App\Http\Requests\ControlCalidad\VistaPreviaContratoPiezaRequest;
 use App\Http\Resources\ControlCalidad\ContratoPiezaResource;
 use App\Models\ArchivoContratoPieza;
@@ -93,10 +94,17 @@ class ProveedorContratoPiezaController extends Controller
             return $respuesta;
         }
 
-        return $this->success(
-            ContratoPiezaGeneracionService::expandir($request->validated('tipos')),
-            'Vista previa generada.'
-        );
+        $tipos = collect($request->validated('tipos'))->values()->map(function (array $tipo, int $indice) {
+            return [
+                'orden' => $indice + 1,
+                'nombre' => $tipo['nombre'],
+                'clave_base' => $tipo['clave_base'],
+                'cantidad' => (int) $tipo['cantidad'],
+                'unidad_medida' => $tipo['unidad_medida'],
+            ];
+        })->all();
+
+        return $this->success($tipos, 'Vista previa generada.');
     }
 
     public function index(Request $request, Proveedor $proveedor, Proyecto $proyecto): JsonResponse
@@ -131,8 +139,12 @@ class ProveedorContratoPiezaController extends Controller
             ->withCount([
                 'tipos',
                 'piezas',
-                'archivos as planos_count' => fn ($query) => $query->where('alcance', ArchivoContratoPieza::ALCANCE_PLANO),
+                'archivos as planos_count' => fn ($query) => $query->whereIn('alcance', [
+                    ArchivoContratoPieza::ALCANCE_PLANO,
+                    ArchivoContratoPieza::ALCANCE_PLANO_CONCEPTO,
+                ]),
             ])
+            ->withSum('tipos as cantidad_fabricar', 'cantidad')
             ->filter($filters);
 
         if ($sortBy === 'proyecto') {
@@ -178,6 +190,7 @@ class ProveedorContratoPiezaController extends Controller
                 'proyecto_id' => $proyecto->id,
                 'descripcion' => $datos['descripcion'] ?? null,
                 'plazo_estimado' => $datos['plazo_estimado'] ?? null,
+                'terminos' => $this->normalizarTerminos($datos['terminos'] ?? null),
                 'estado' => ContratoPieza::ESTADO_BORRADOR,
                 'creado_por_user_id' => $request->user()->id,
             ]);
@@ -242,6 +255,7 @@ class ProveedorContratoPiezaController extends Controller
                 'proyecto_id' => $proyecto->id,
                 'descripcion' => $datos['descripcion'] ?? null,
                 'plazo_estimado' => $datos['plazo_estimado'] ?? null,
+                'terminos' => $this->normalizarTerminos($datos['terminos'] ?? null),
             ];
             if (! empty($datos['uuid']) && empty($contrato->uuid)) {
                 $payload['uuid'] = $datos['uuid'];
@@ -292,10 +306,14 @@ class ProveedorContratoPiezaController extends Controller
             return $this->error('El contrato no se puede enviar en su estado actual.', null, 422);
         }
 
-        $contrato->loadCount(['tipos', 'piezas']);
+        $contrato->loadCount('tipos');
 
-        if ((int) $contrato->tipos_count < 1 || (int) $contrato->piezas_count < 1) {
-            return $this->error('El contrato necesita al menos un concepto con piezas generadas.', null, 422);
+        if ((int) $contrato->tipos_count < 1) {
+            return $this->error('El contrato necesita al menos un concepto.', null, 422);
+        }
+
+        if ($this->generacion->conceptosSinPlano($contrato)) {
+            return $this->error('Cada concepto necesita al menos un plano.', null, 422);
         }
 
         DB::transaction(function () use ($contrato) {
@@ -389,6 +407,47 @@ class ProveedorContratoPiezaController extends Controller
         );
     }
 
+    public function storeArchivoTipo(
+        StoreArchivoTipoContratoRequest $request,
+        Proveedor $proveedor,
+        Proyecto $proyecto,
+        ContratoPieza $contrato,
+        ContratoPiezaTipo $tipo
+    ): JsonResponse {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->visiblePara($proveedor, $contrato)) {
+            return $respuesta;
+        }
+
+        if ((int) $tipo->contrato_pieza_id !== (int) $contrato->id) {
+            return $this->error('El concepto no pertenece a este contrato.', null, 404);
+        }
+
+        if (! $contrato->puedeEditar()) {
+            return $this->error('El contrato ya no admite archivos.', null, 422);
+        }
+
+        $archivo = $request->file('archivo');
+        $ruta = $archivo->store('control-calidad/contratos/'.$contrato->id.'/conceptos/'.$tipo->id, 'public');
+
+        $contrato->archivos()->create([
+            'contrato_pieza_tipo_id' => $tipo->id,
+            'alcance' => ArchivoContratoPieza::ALCANCE_PLANO_CONCEPTO,
+            'nombre' => $archivo->getClientOriginalName(),
+            'ruta' => $ruta,
+            'estado_autorizacion' => ArchivoContratoPieza::AUTORIZACION_PENDIENTE,
+        ]);
+
+        return $this->success(
+            new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
+            'Plano del concepto cargado.',
+            201
+        );
+    }
+
     public function destroyArchivo(
         Request $request,
         Proveedor $proveedor,
@@ -410,6 +469,19 @@ class ProveedorContratoPiezaController extends Controller
 
         if (! $contrato->puedeEditar()) {
             return $this->error('El contrato ya no admite quitar archivos.', null, 422);
+        }
+
+        if ($archivo->esPlanoAutorizable()) {
+            $planosCount = $contrato->archivos()
+                ->whereIn('alcance', [
+                    ArchivoContratoPieza::ALCANCE_PLANO,
+                    ArchivoContratoPieza::ALCANCE_PLANO_CONCEPTO,
+                ])
+                ->count();
+
+            if ($planosCount <= 1) {
+                return $this->error('El contrato debe conservar al menos un plano.', null, 422);
+            }
         }
 
         Storage::disk('public')->delete($archivo->ruta);
@@ -536,7 +608,7 @@ class ProveedorContratoPiezaController extends Controller
             return $this->error('El archivo no pertenece a este contrato.', null, 404);
         }
 
-        if (! $archivo->esPlanoDeContrato()) {
+        if (! $archivo->esPlanoAutorizable()) {
             return $this->error('Solo se autorizan los planos del contrato.', null, 422);
         }
 
@@ -701,6 +773,51 @@ class ProveedorContratoPiezaController extends Controller
             'requiere_cambios' => (clone $segmento)->where('estado', ContratoPieza::ESTADO_REQUIERE_CAMBIOS)->count(),
             'completado' => (clone $segmento)->where('estado', ContratoPieza::ESTADO_COMPLETADO)->count(),
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $terminos
+     * @return array<string, mixed>|null
+     */
+    private function normalizarTerminos(mixed $terminos): ?array
+    {
+        if (! is_array($terminos) || empty($terminos['activo'])) {
+            return null;
+        }
+
+        $observaciones = [];
+        foreach ((array) ($terminos['observaciones'] ?? []) as $texto) {
+            $linea = trim((string) $texto);
+            if ($linea !== '') {
+                $observaciones[] = $linea;
+            }
+        }
+
+        $diasEntrega = isset($terminos['tiempo_entrega_dias']) ? (int) $terminos['tiempo_entrega_dias'] : 0;
+        $diasGarantia = isset($terminos['garantia_dias']) ? (int) $terminos['garantia_dias'] : 0;
+
+        $normalizado = [
+            'activo' => true,
+            'tiempo_entrega_activo' => (bool) ($terminos['tiempo_entrega_activo'] ?? false),
+            'tiempo_entrega_dias' => $diasEntrega > 0 ? $diasEntrega : null,
+            'inicio_autorizacion_activo' => (bool) ($terminos['inicio_autorizacion_activo'] ?? false),
+            'planos_activo' => (bool) ($terminos['planos_activo'] ?? false),
+            'cambios_activo' => (bool) ($terminos['cambios_activo'] ?? false),
+            'alcance_activo' => (bool) ($terminos['alcance_activo'] ?? false),
+            'garantia_activo' => (bool) ($terminos['garantia_activo'] ?? false),
+            'garantia_dias' => $diasGarantia > 0 ? $diasGarantia : null,
+            'observaciones' => array_slice($observaciones, 0, 4),
+        ];
+
+        $tieneContenido = $normalizado['tiempo_entrega_activo']
+            || $normalizado['inicio_autorizacion_activo']
+            || $normalizado['planos_activo']
+            || $normalizado['cambios_activo']
+            || $normalizado['alcance_activo']
+            || $normalizado['garantia_activo']
+            || $normalizado['observaciones'] !== [];
+
+        return $tieneContenido ? $normalizado : null;
     }
 
     private function avisarEmpresaCliente(ContratoPieza $contrato): void

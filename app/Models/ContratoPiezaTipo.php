@@ -22,6 +22,8 @@ class ContratoPiezaTipo extends BaseModel
         'clave_base',
         'cantidad',
         'unidad_medida',
+        'especificaciones_fabricacion',
+        'especificaciones_control_calidad',
         'estado_autorizacion',
         'autorizado_por_user_id',
         'autorizado_en',
@@ -44,6 +46,11 @@ class ContratoPiezaTipo extends BaseModel
     public function piezas(): HasMany
     {
         return $this->hasMany(PiezaContrato::class, 'contrato_pieza_tipo_id')->orderBy('orden');
+    }
+
+    public function archivos(): HasMany
+    {
+        return $this->hasMany(ArchivoContratoPieza::class, 'contrato_pieza_tipo_id');
     }
 
     public function autorizadoPor(): BelongsTo

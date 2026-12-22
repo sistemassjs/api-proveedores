@@ -8,11 +8,11 @@ Menú **Proyectos** (gerente / supervisor). Entrada principal a contratos/QC.
 
 ## Listado
 
-Cards/tabla: folio `PRY-###`, nombre, estado, conteo de contratos, empresas. Buscar por nombre/clave/folio. CTA Nuevo proyecto en el subheader (`subheader-icon-btn--add`). Botón ℹ️ → tour `proyectos-listado`.
+Cards/tabla: folio `PRY-###`, nombre, estado, conteo de contratos, empresas. Buscar por nombre/clave/folio. CTA Nuevo proyecto en el subheader (`subheader-icon-btn--add`). Botón ℹ️ → tour `proyectos-listado`. Carga con skeleton de KPIs y cards de proyecto.
 
 ## Formulario
 
-Alta de proyecto (nombre, descripción, plazo). Folio y resto de datos maestros se completan en **Configuración**. Guardar también en el subheader. Botón ℹ️ → tour `proyectos-formulario`.
+Alta de proyecto (nombre, descripción, plazo). Folio y resto de datos maestros se completan en **Configuración**. Guardar también en el subheader. Botón ℹ️ → tour `proyectos-formulario`. Skeleton con la misma ficha de campos. Crear o salir con cambios pide confirmación; tras confirmar, loading de la acción. Los avisos de éxito o error se muestran en un modal de información.
 
 ## Detalle = espacio
 
@@ -45,6 +45,8 @@ Primera opción del menú. Panel de formulario sin tabs ni card resumen. Control
 Campos: folio (`PRY-###` auto o manual), clave, nombre, descripción, fecha inicio, plazo, dirección de obra, estado, notas internas.
 
 Editable si participación `aceptado` (o creadora). `PUT …/proyectos/{id}`.
+
+Cada vista del hub (empresas, contratos, calidad, configuración, alta/detalle de contrato) usa un skeleton con la silueta de esa pantalla. Acciones (invitar, contestar, guardar configuración, folio siguiente) piden confirmación y, tras confirmar, muestran loading. Los avisos de éxito, error o validación se muestran en un modal de información.
 
 Invitar empresa (modal → `empresas-para-invitar` + `invitar`). Apartado Empresas: fichas con logo y datos de contacto; pendientes (cancelar); reinvitar rechazadas. Banner si la empresa activa tiene invitación pendiente.
 

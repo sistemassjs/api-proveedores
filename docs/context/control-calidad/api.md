@@ -13,7 +13,7 @@ El controlador además exige rol de membresía `GERENTE` o `SUPERVISOR` y `tiene
 Respuesta `ApiResponse`: `status`, `code`, `message`, `data`, `errors`.
 
 Controlador: `ProveedorContratoPiezaController` (rename a contratos pendiente).
-Servicio: `App\Services\ControlCalidad\ContratoPiezaGeneracionService` (generación de piezas).
+Servicio: `App\Services\ControlCalidad\ContratoPiezaGeneracionService` (sincroniza conceptos; no genera piezas por cantidad).
 Resources: `App\Http\Resources\ControlCalidad\`.
 Requests: `App\Http\Requests\ControlCalidad\`.
 
@@ -22,19 +22,20 @@ Requests: `App\Http\Requests\ControlCalidad\`.
 | Método | Ruta | Acción |
 |--------|------|--------|
 | `GET` | `/empresas` | Buscar empresa cliente (`search`, `page`, `per_page`) paginado |
-| `POST` | `/vista-previa` | Claves y series sin guardar (generación de piezas) |
+| `POST` | `/vista-previa` | Conceptos sin guardar (cantidad, sin desglose de piezas) |
 | `GET` | `/` | Listado **de ese proyecto** |
 | `POST` | `/` | Crear borrador (`proyecto_id` = ruta) |
 | `GET` | `/{contrato}` | Detalle |
 | `PUT` | `/{contrato}` | Editar (Genera o Cliente; cualquier estado visible) |
 | `DELETE` | `/{contrato}` | Borrar borrador |
-| `POST` | `/{contrato}/enviar` | Enviar. Requiere al menos un concepto con piezas. Los planos son opcionales. |
+| `POST` | `/{contrato}/enviar` | Enviar. Requiere al menos un concepto y un plano por concepto (o planos generales de un contrato anterior). |
 | `POST` | `/{contrato}/archivos` | Plano o foto del contrato |
-| `POST` | `/{contrato}/piezas/{pieza}/archivos` | Planos del ítem generado |
-| `DELETE` | `/{contrato}/archivos/{archivo}` | Quitar archivo editable |
+| `POST` | `/{contrato}/tipos/{tipo}/archivos` | Plano del concepto |
+| `POST` | `/{contrato}/piezas/{pieza}/archivos` | Legacy. Planos del ítem generado |
+| `DELETE` | `/{contrato}/archivos/{archivo}` | Quitar archivo editable. No se puede quitar el último plano. |
 | `POST` | `/{contrato}/tipos/{tipo}/autorizar` | Empresa cliente |
 | `POST` | `/{contrato}/tipos/{tipo}/rechazar` | Body `motivo` |
-| `POST` | `/{contrato}/archivos/{archivo}/autorizar` | Solo `alcance = plano` |
+| `POST` | `/{contrato}/archivos/{archivo}/autorizar` | `alcance = plano` o `plano_concepto` |
 | `POST` | `/{contrato}/archivos/{archivo}/rechazar` | Body `motivo` |
 
 Quien genera opera con su `proveedor` en la ruta. Quien autoriza opera con el `proveedor` de la empresa cliente. Un contrato que no es de esa empresa o de ese proyecto responde 404. Un borrador visto como cliente responde 404.
@@ -55,22 +56,37 @@ Query: `segmento=generados|recibidos` (default `generados`), `search`, `estado`,
   "descripcion": "Estructura Principal De Nave",
   "empresa_cliente_id": 20,
   "plazo_estimado": "2026-12-31",
+  "terminos": {
+    "activo": true,
+    "tiempo_entrega_activo": true,
+    "tiempo_entrega_dias": 30,
+    "inicio_autorizacion_activo": true,
+    "planos_activo": true,
+    "cambios_activo": true,
+    "alcance_activo": true,
+    "garantia_activo": false,
+    "garantia_dias": null,
+    "observaciones": []
+  },
   "tipos": [
     {
+      "id": 12,
       "nombre": "Marco",
       "clave_base": "mnt-190-20430",
       "cantidad": 6,
-      "unidad_medida": "Pieza"
+      "unidad_medida": "Pieza",
+      "especificaciones_fabricacion": "Acero A36, soldadura continua",
+      "especificaciones_control_calidad": "Verificar escuadra y recubrimiento"
     }
   ]
 }
 ```
 
-`proyecto_id` sale de la ruta (no va en el body). `uuid` opcional al crear (si falta, lo genera el API). `nombre` obligatorio (identificador del contrato); se guarda tal como lo envía el usuario. `folio` lo asigna el API al crear (consecutivo por proyecto; etiqueta `CTR-001`). Preview: `GET …/contratos/next-folio`. `empresa_cliente_id` tiene que existir, ser distinta de la empresa de la ruta y preferible participante `aceptado` del proyecto. `clave_base`: letras, números y guiones; no se repite entre tipos del mismo contrato. `cantidad` 1–9999. `unidad_medida` snapshot (códigos catálogo PPTOs, p. ej. `pza`; sin Title Case).
+`proyecto_id` sale de la ruta (no va en el body). `uuid` opcional al crear (si falta, lo genera el API). `nombre` obligatorio (identificador del contrato); se guarda tal como lo envía el usuario. `folio` lo asigna el API al crear (consecutivo por proyecto; etiqueta `CTR-001`). Preview: `GET …/contratos/next-folio`. `empresa_cliente_id` tiene que existir, ser distinta de la empresa de la ruta y preferible participante `aceptado` del proyecto. `id` opcional al editar: conserva el concepto y sus planos. `clave_base`: letras, números y guiones; no se repite entre tipos del mismo contrato. `cantidad` 1–9999, cantidad a fabricar. `unidad_medida` snapshot (códigos catálogo PPTOs, p. ej. `pza`; sin Title Case). Especificaciones opcionales, máx. 2000. `terminos` opcional (JSON del contrato; `null` si el interruptor está apagado). Los planos del concepto se suben después, con el id del concepto.
 
 ## Archivos
 
-`multipart`. Plano o foto: campo `archivo` y `alcance` (`plano` o `foto`). Plano de pieza: solo `archivo`.
+`multipart`. Plano o foto del contrato: campo `archivo` y `alcance` (`plano` o `foto`). Plano del concepto: solo `archivo` en `…/tipos/{tipo}/archivos`.
 
 PDF, JPG, PNG o WEBP. Máximo 10 MB.
 
@@ -78,6 +94,6 @@ PDF, JPG, PNG o WEBP. Máximo 10 MB.
 
 Listado: `proyecto_id` / proyecto breve, empresas, plazo, estado, conteos y avance (terminadas en 0).
 
-Detalle: `uuid`, `descripcion`, tipos con autorización, cantidad/unidad e ítems generados (clave, serie, archivos), planos y fotos con URL.
+Detalle: `uuid`, `descripcion`, tipos con autorización, cantidad, unidad, especificaciones y planos del concepto, más planos generales y fotos con URL.
 
-La vista previa devuelve los bloques ya expandidos, sin id de base de datos.
+La vista previa devuelve los conceptos con su cantidad, sin expandir piezas.

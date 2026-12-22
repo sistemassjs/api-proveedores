@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\ControlCalidad;
 
-use App\Services\ControlCalidad\ContratoPiezaGeneracionService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -68,11 +67,6 @@ class VistaPreviaContratoPiezaRequest extends FormRequest
                     );
                 }
                 $claves[$clave] = true;
-            }
-
-            $mensaje = ContratoPiezaGeneracionService::validarSeries($this->input('tipos', []));
-            if ($mensaje !== null) {
-                $validator->errors()->add('tipos', $mensaje);
             }
         });
     }

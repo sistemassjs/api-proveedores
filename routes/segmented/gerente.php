@@ -568,6 +568,7 @@ Route::prefix('proveedores')
                         Route::post('/{contrato}/archivos/{archivo}/autorizar', [ProveedorContratoPiezaController::class, 'autorizarArchivo']);
                         Route::post('/{contrato}/archivos/{archivo}/rechazar', [ProveedorContratoPiezaController::class, 'rechazarArchivo']);
                         Route::post('/{contrato}/piezas/{pieza}/archivos', [ProveedorContratoPiezaController::class, 'storeArchivoPieza']);
+                        Route::post('/{contrato}/tipos/{tipo}/archivos', [ProveedorContratoPiezaController::class, 'storeArchivoTipo']);
                         Route::post('/{contrato}/tipos/{tipo}/autorizar', [ProveedorContratoPiezaController::class, 'autorizarTipo']);
                         Route::post('/{contrato}/tipos/{tipo}/rechazar', [ProveedorContratoPiezaController::class, 'rechazarTipo']);
                     });

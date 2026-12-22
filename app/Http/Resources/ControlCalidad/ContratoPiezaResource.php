@@ -30,10 +30,17 @@ class ContratoPiezaResource extends JsonResource
             ]),
             'descripcion' => $this->descripcion,
             'plazo_estimado' => $this->plazo_estimado?->format('Y-m-d'),
+            'terminos' => $this->terminos,
             'estado' => $this->estado,
             'empresa_genera' => $this->whenLoaded('empresaGenera', fn () => $this->empresaResumen($this->empresaGenera)),
             'empresa_cliente' => $this->whenLoaded('empresaCliente', fn () => $this->empresaResumen($this->empresaCliente)),
             'tipos_count' => $this->when(isset($this->tipos_count), (int) ($this->tipos_count ?? 0)),
+            'cantidad_fabricar' => $this->when(
+                isset($this->cantidad_fabricar) || $this->relationLoaded('tipos'),
+                fn () => $this->relationLoaded('tipos')
+                    ? (int) $this->tipos->sum('cantidad')
+                    : (int) ($this->cantidad_fabricar ?? 0)
+            ),
             'piezas_count' => $this->when(isset($this->piezas_count), (int) ($this->piezas_count ?? 0)),
             'planos_count' => $this->when(isset($this->planos_count), (int) ($this->planos_count ?? 0)),
             'avance' => $this->avance(),

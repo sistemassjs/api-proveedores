@@ -36,12 +36,14 @@ class ContratoPieza extends BaseModel
         'empresa_cliente_id',
         'descripcion',
         'plazo_estimado',
+        'terminos',
         'estado',
         'creado_por_user_id',
     ];
 
     protected $casts = [
         'plazo_estimado' => 'date',
+        'terminos' => 'array',
         'folio' => 'integer',
         'proyecto_id' => 'integer',
         'empresa_genera_id' => 'integer',
@@ -65,7 +67,7 @@ class ContratoPieza extends BaseModel
             'empresaGenera:id,nombre_comercial,razon_social',
             'empresaCliente:id,nombre_comercial,razon_social',
             'tipos.autorizadoPor:id,name',
-            'tipos.piezas.archivos',
+            'tipos.archivos.autorizadoPor:id,name',
             'archivos.autorizadoPor:id,name',
         ];
     }
@@ -225,7 +227,7 @@ class ContratoPieza extends BaseModel
     public function avance(): array
     {
         if (! $this->relationLoaded('tipos')) {
-            $total = (int) ($this->piezas_count ?? 0);
+            $total = (int) ($this->cantidad_fabricar ?? $this->tipos_sum_cantidad ?? 0);
 
             return [
                 'contratadas' => $total,
@@ -236,8 +238,7 @@ class ContratoPieza extends BaseModel
         }
 
         $porTipo = $this->tipos->map(function (ContratoPiezaTipo $tipo) {
-            $piezas = $tipo->relationLoaded('piezas') ? $tipo->piezas : collect();
-            $cantidad = $piezas->count();
+            $cantidad = (int) $tipo->cantidad;
 
             return [
                 'id' => $tipo->id,

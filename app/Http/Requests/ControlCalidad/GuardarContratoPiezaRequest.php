@@ -4,7 +4,6 @@ namespace App\Http\Requests\ControlCalidad;
 
 use App\Models\Proyecto;
 use App\Models\Proveedor;
-use App\Services\ControlCalidad\ContratoPiezaGeneracionService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -50,6 +49,12 @@ class GuardarContratoPiezaRequest extends FormRequest
                     $tipo['clave_base'] = $this->capitalizarClave((string) $tipo['clave_base']);
                 }
                 // unidad_medida: catálogo PPTOs (pza, m2…); no Title Case
+                if (array_key_exists('especificaciones_fabricacion', $tipo)) {
+                    $tipo['especificaciones_fabricacion'] = $this->textoLibre($tipo['especificaciones_fabricacion']);
+                }
+                if (array_key_exists('especificaciones_control_calidad', $tipo)) {
+                    $tipo['especificaciones_control_calidad'] = $this->textoLibre($tipo['especificaciones_control_calidad']);
+                }
 
                 return $tipo;
             }, $tipos);
@@ -90,11 +95,26 @@ class GuardarContratoPiezaRequest extends FormRequest
                 },
             ],
             'plazo_estimado' => ['nullable', 'date'],
+            'terminos' => ['nullable', 'array'],
+            'terminos.activo' => ['nullable', 'boolean'],
+            'terminos.tiempo_entrega_activo' => ['nullable', 'boolean'],
+            'terminos.tiempo_entrega_dias' => ['nullable', 'integer', 'min:1', 'max:3650'],
+            'terminos.inicio_autorizacion_activo' => ['nullable', 'boolean'],
+            'terminos.planos_activo' => ['nullable', 'boolean'],
+            'terminos.cambios_activo' => ['nullable', 'boolean'],
+            'terminos.alcance_activo' => ['nullable', 'boolean'],
+            'terminos.garantia_activo' => ['nullable', 'boolean'],
+            'terminos.garantia_dias' => ['nullable', 'integer', 'min:1', 'max:3650'],
+            'terminos.observaciones' => ['nullable', 'array', 'max:4'],
+            'terminos.observaciones.*' => ['nullable', 'string', 'max:500'],
             'tipos' => ['required', 'array', 'min:1'],
+            'tipos.*.id' => ['nullable', 'integer'],
             'tipos.*.nombre' => ['required', 'string', 'max:160'],
             'tipos.*.clave_base' => ['required', 'string', 'max:80', 'regex:/^[A-Za-z0-9][A-Za-z0-9\-]*$/'],
             'tipos.*.cantidad' => ['required', 'integer', 'min:1', 'max:9999'],
             'tipos.*.unidad_medida' => ['required', 'string', 'max:40'],
+            'tipos.*.especificaciones_fabricacion' => ['nullable', 'string', 'max:2000'],
+            'tipos.*.especificaciones_control_calidad' => ['nullable', 'string', 'max:2000'],
         ];
     }
 
@@ -115,11 +135,6 @@ class GuardarContratoPiezaRequest extends FormRequest
                     );
                 }
                 $claves[$clave] = true;
-            }
-
-            $mensaje = ContratoPiezaGeneracionService::validarSeries($this->input('tipos', []));
-            if ($mensaje !== null) {
-                $validator->errors()->add('tipos', $mensaje);
             }
 
             $clienteId = (int) $this->input('empresa_cliente_id');
@@ -165,6 +180,13 @@ class GuardarContratoPiezaRequest extends FormRequest
             'tipos.*.cantidad.min' => 'La cantidad mínima es 1.',
             'tipos.*.unidad_medida.required' => 'La unidad de medida es obligatoria.',
         ];
+    }
+
+    private function textoLibre(mixed $value): ?string
+    {
+        $texto = trim((string) $value);
+
+        return $texto !== '' ? $texto : null;
     }
 
     private function capitalizar(string $value): string

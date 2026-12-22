@@ -10,99 +10,52 @@ use Illuminate\Support\Facades\Storage;
 class ContratoPiezaGeneracionService
 {
     /**
-     * @param  list<array{nombre: string, clave_base: string, cantidad: int, unidad_medida: string}>  $tipos
-     */
-    public static function validarSeries(array $tipos): ?string
-    {
-        $vistas = [];
-
-        foreach ($tipos as $tipo) {
-            $claveBase = trim((string) ($tipo['clave_base'] ?? ''));
-            $cantidad = (int) ($tipo['cantidad'] ?? 0);
-
-            for ($consecutivo = 1; $consecutivo <= $cantidad; $consecutivo++) {
-                $serie = self::serie($claveBase, $consecutivo);
-                if (isset($vistas[$serie])) {
-                    return 'La serie '.$serie.' se repite en el contrato.';
-                }
-                $vistas[$serie] = true;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * @param  list<array{nombre: string, clave_base: string, cantidad: int, unidad_medida: string}>  $tipos
-     * @return list<array{nombre: string, clave_base: string, cantidad: int, unidad_medida: string, orden: int, piezas: list<array{orden: int, numero_kit: int, consecutivo: int, clave: string, serie: string}>}>
-     */
-    public static function expandir(array $tipos): array
-    {
-        $bloques = [];
-        $ordenPieza = 0;
-
-        foreach (array_values($tipos) as $indice => $tipo) {
-            $claveBase = trim((string) $tipo['clave_base']);
-            $cantidad = (int) $tipo['cantidad'];
-            $unidad = trim((string) ($tipo['unidad_medida'] ?? 'Pieza'));
-            $piezas = [];
-
-            for ($consecutivo = 1; $consecutivo <= $cantidad; $consecutivo++) {
-                $ordenPieza++;
-                $piezas[] = [
-                    'orden' => $ordenPieza,
-                    'numero_kit' => 1,
-                    'consecutivo' => $consecutivo,
-                    'clave' => self::clave($claveBase, $consecutivo, $cantidad),
-                    'serie' => self::serie($claveBase, $consecutivo, $cantidad),
-                ];
-            }
-
-            $bloques[] = [
-                'orden' => $indice + 1,
-                'nombre' => trim((string) $tipo['nombre']),
-                'clave_base' => $claveBase,
-                'cantidad' => $cantidad,
-                'unidad_medida' => $unidad !== '' ? $unidad : 'Pieza',
-                'piezas' => $piezas,
-            ];
-        }
-
-        return $bloques;
-    }
-
-    /**
-     * @param  list<array{nombre: string, clave_base: string, cantidad: int, unidad_medida: string}>  $tipos
+     * El contrato guarda la cantidad del concepto. No genera una pieza por unidad.
+     *
+     * @param  list<array{id?: int|null, nombre: string, clave_base: string, cantidad: int, unidad_medida: string, especificaciones_fabricacion?: string|null, especificaciones_control_calidad?: string|null}>  $tipos
      */
     public function sincronizarTipos(ContratoPieza $contrato, array $tipos): void
     {
-        $mensaje = self::validarSeries($tipos);
-        if ($mensaje !== null) {
-            throw new \InvalidArgumentException($mensaje);
+        $this->eliminarPiezasGeneradas($contrato);
+
+        $existentes = $contrato->tipos()->get()->keyBy('id');
+        $conservar = [];
+
+        foreach (array_values($tipos) as $indice => $tipo) {
+            $payload = [
+                'orden' => $indice + 1,
+                'nombre' => trim((string) $tipo['nombre']),
+                'clave_base' => trim((string) $tipo['clave_base']),
+                'cantidad' => (int) $tipo['cantidad'],
+                'unidad_medida' => $this->unidad($tipo['unidad_medida'] ?? null),
+                'especificaciones_fabricacion' => $this->texto($tipo['especificaciones_fabricacion'] ?? null),
+                'especificaciones_control_calidad' => $this->texto($tipo['especificaciones_control_calidad'] ?? null),
+                'estado_autorizacion' => ContratoPiezaTipo::AUTORIZACION_PENDIENTE,
+                'autorizado_por_user_id' => null,
+                'autorizado_en' => null,
+                'motivo_rechazo' => null,
+            ];
+
+            $id = (int) ($tipo['id'] ?? 0);
+            $actual = $id > 0 ? $existentes->get($id) : null;
+
+            if ($actual instanceof ContratoPiezaTipo) {
+                $actual->update($payload);
+                $conservar[] = (int) $actual->id;
+
+                continue;
+            }
+
+            $creado = $contrato->tipos()->create($payload);
+            $conservar[] = (int) $creado->id;
         }
 
-        $this->eliminarArchivosDePiezas($contrato);
-        $contrato->tipos()->delete();
-
-        foreach (self::expandir($tipos) as $bloque) {
-            $tipo = $contrato->tipos()->create([
-                'orden' => $bloque['orden'],
-                'nombre' => $bloque['nombre'],
-                'clave_base' => $bloque['clave_base'],
-                'cantidad' => $bloque['cantidad'],
-                'unidad_medida' => $bloque['unidad_medida'],
-                'estado_autorizacion' => ContratoPiezaTipo::AUTORIZACION_PENDIENTE,
-            ]);
-
-            foreach ($bloque['piezas'] as $pieza) {
-                $tipo->piezas()->create([
-                    'contrato_pieza_id' => $contrato->id,
-                    'orden' => $pieza['orden'],
-                    'numero_kit' => $pieza['numero_kit'],
-                    'consecutivo' => $pieza['consecutivo'],
-                    'clave' => $pieza['clave'],
-                    'serie' => $pieza['serie'],
-                ]);
+        $quitar = $existentes->keys()->diff($conservar);
+        foreach ($quitar as $tipoId) {
+            $tipo = $existentes->get($tipoId);
+            if ($tipo instanceof ContratoPiezaTipo) {
+                $this->eliminarArchivosDeTipo($tipo);
+                $tipo->delete();
             }
         }
     }
@@ -117,7 +70,10 @@ class ContratoPiezaGeneracionService
         ]);
 
         $contrato->archivos()
-            ->where('alcance', ArchivoContratoPieza::ALCANCE_PLANO)
+            ->whereIn('alcance', [
+                ArchivoContratoPieza::ALCANCE_PLANO,
+                ArchivoContratoPieza::ALCANCE_PLANO_CONCEPTO,
+            ])
             ->update([
                 'estado_autorizacion' => ArchivoContratoPieza::AUTORIZACION_PENDIENTE,
                 'autorizado_por_user_id' => null,
@@ -131,7 +87,9 @@ class ContratoPiezaGeneracionService
         $contrato->load(['tipos', 'archivos']);
 
         $tipos = $contrato->tipos;
-        $planos = $contrato->archivos->where('alcance', ArchivoContratoPieza::ALCANCE_PLANO)->values();
+        $planos = $contrato->archivos
+            ->filter(fn ($archivo) => $archivo->esPlanoAutorizable())
+            ->values();
 
         if ($tipos->isEmpty()) {
             return;
@@ -171,24 +129,32 @@ class ContratoPiezaGeneracionService
         }
     }
 
-    public static function consecutivoVisible(int $consecutivo, int $cantidad = 99): string
+    public function conceptosSinPlano(ContratoPieza $contrato): bool
     {
-        $ancho = max(2, strlen((string) max(1, $cantidad)));
+        $contrato->loadMissing(['tipos.archivos', 'archivos']);
 
-        return str_pad((string) $consecutivo, $ancho, '0', STR_PAD_LEFT);
+        $planosContrato = $contrato->archivos
+            ->where('alcance', ArchivoContratoPieza::ALCANCE_PLANO)
+            ->count();
+
+        if ($planosContrato > 0) {
+            return false;
+        }
+
+        if ($contrato->tipos->isEmpty()) {
+            return true;
+        }
+
+        return $contrato->tipos->contains(function (ContratoPiezaTipo $tipo) {
+            $planos = $tipo->relationLoaded('archivos')
+                ? $tipo->archivos
+                : $tipo->archivos()->where('alcance', ArchivoContratoPieza::ALCANCE_PLANO_CONCEPTO)->get();
+
+            return $planos->where('alcance', ArchivoContratoPieza::ALCANCE_PLANO_CONCEPTO)->isEmpty();
+        });
     }
 
-    public static function clave(string $claveBase, int $consecutivo, int $cantidad = 99): string
-    {
-        return trim($claveBase).'-'.self::consecutivoVisible($consecutivo, $cantidad);
-    }
-
-    public static function serie(string $claveBase, int $consecutivo, int $cantidad = 99): string
-    {
-        return self::clave($claveBase, $consecutivo, $cantidad);
-    }
-
-    private function eliminarArchivosDePiezas(ContratoPieza $contrato): void
+    private function eliminarPiezasGeneradas(ContratoPieza $contrato): void
     {
         $archivos = $contrato->archivos()
             ->where('alcance', ArchivoContratoPieza::ALCANCE_PLANO_PIEZA)
@@ -198,6 +164,32 @@ class ContratoPiezaGeneracionService
             $this->borrarDelDisco($archivo->ruta);
             $archivo->delete();
         }
+
+        $contrato->piezas()->delete();
+    }
+
+    private function eliminarArchivosDeTipo(ContratoPiezaTipo $tipo): void
+    {
+        $archivos = $tipo->archivos()->get();
+
+        foreach ($archivos as $archivo) {
+            $this->borrarDelDisco($archivo->ruta);
+            $archivo->delete();
+        }
+    }
+
+    private function unidad(mixed $unidad): string
+    {
+        $valor = trim((string) $unidad);
+
+        return $valor !== '' ? $valor : 'pza';
+    }
+
+    private function texto(mixed $valor): ?string
+    {
+        $texto = trim((string) $valor);
+
+        return $texto !== '' ? $texto : null;
     }
 
     private function borrarDelDisco(?string $ruta): void

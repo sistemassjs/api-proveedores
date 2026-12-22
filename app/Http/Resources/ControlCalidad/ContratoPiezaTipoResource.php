@@ -19,6 +19,8 @@ class ContratoPiezaTipoResource extends JsonResource
             'clave_base' => $this->clave_base,
             'cantidad' => (int) $this->cantidad,
             'unidad_medida' => $this->unidad_medida,
+            'especificaciones_fabricacion' => $this->especificaciones_fabricacion,
+            'especificaciones_control_calidad' => $this->especificaciones_control_calidad,
             'estado_autorizacion' => $this->estado_autorizacion,
             'autorizado_en' => $this->autorizado_en?->format('Y-m-d H:i:s'),
             'motivo_rechazo' => $this->motivo_rechazo,
@@ -26,7 +28,11 @@ class ContratoPiezaTipoResource extends JsonResource
                 'id' => $this->autorizadoPor?->id,
                 'name' => $this->autorizadoPor?->name,
             ]),
-            'piezas' => PiezaContratoResource::collection($this->whenLoaded('piezas')),
+            'planos' => ArchivoContratoPiezaResource::collection($this->whenLoaded('archivos', function () {
+                return $this->archivos
+                    ->where('alcance', \App\Models\ArchivoContratoPieza::ALCANCE_PLANO_CONCEPTO)
+                    ->values();
+            })),
         ];
     }
 }

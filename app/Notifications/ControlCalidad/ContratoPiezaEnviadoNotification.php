@@ -46,7 +46,7 @@ class ContratoPiezaEnviadoNotification extends Notification implements ShouldBro
 
     public function toFcm(object $notifiable): array
     {
-        $titulo = 'Contrato de piezas '.$this->nombreProyecto();
+        $titulo = 'Contrato '.$this->nombreProyecto();
         $cuerpo = 'La empresa que genera el contrato lo envió para autorización.';
 
         return [
@@ -83,7 +83,7 @@ class ContratoPiezaEnviadoNotification extends Notification implements ShouldBro
     {
         return $this->withClientAppMeta($this->withNotificationCorrelationId([
             'tipo' => 'Control de calidad',
-            'titulo' => 'Contrato de piezas por autorizar',
+            'titulo' => 'Contrato por autorizar',
             'mensaje' => 'El proyecto '.$this->nombreProyecto().' está listo para autorizar planos y conceptos.',
             'icono' => '',
             'data' => [

@@ -15,7 +15,7 @@ Este ecosistema (`api-proveedores` + `app-proveedores`) tiene **dominios de nego
 | **Presupuestos** | [presupuestos/](./presupuestos/) | Presupuestos multi-giro, PDF, cartera, monedas MXN/USD/EUR; cobro roadmap (Plus / pasarelas) | No es SP ni catalogo de productos |
 | **Cotizaciones** | [cotizaciones/](./cotizaciones/) | Solicitud publica de cotizacion (cotizador), inbox NexProv, PDF, respuesta email/WhatsApp | No es SP ni presupuestos ni legacy `cotizaciones` Construcc |
 | **Proyectos** | [proyectos/](./proyectos/) | Espacio multiempresa del encargo; invitaciones; contenedor de contratos/QC | No es PPTOs ni SPP (apartados UI sin FK fina en v1) |
-| **Control de calidad** | [control-calidad/](./control-calidad/) | Contratos bajo proyecto (API `contratos`): generación de piezas, planos y autorización | Solo existe dentro de un proyecto; no es catálogo/SP/PPTOs |
+| **Control de calidad** | [control-calidad/](./control-calidad/) | Contratos bajo proyecto (API `contratos`): conceptos, cantidad, planos, especificaciones y autorización | Solo existe dentro de un proyecto; no es catálogo/SP/PPTOs |
 
 La UI Angular se describe en cada dominio en `front.md`, pero el codigo vive en `app-proveedores`.
 
