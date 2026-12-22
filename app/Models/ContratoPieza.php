@@ -64,8 +64,8 @@ class ContratoPieza extends BaseModel
     {
         return [
             'proyecto:id,nombre,estado',
-            'empresaGenera:id,nombre_comercial,razon_social',
-            'empresaCliente:id,nombre_comercial,razon_social',
+            'empresaGenera:id,nombre_comercial,razon_social,logo,rfc,email,telefono_codigo_pais,telefono,direccion_empresa,contacto_nombre,contacto_cargo,contacto_telefono,contacto_correo',
+            'empresaCliente:id,nombre_comercial,razon_social,logo,rfc,email,telefono_codigo_pais,telefono,direccion_empresa,contacto_nombre,contacto_cargo,contacto_telefono,contacto_correo',
             'tipos.autorizadoPor:id,name',
             'tipos.archivos.autorizadoPor:id,name',
             'archivos.autorizadoPor:id,name',
