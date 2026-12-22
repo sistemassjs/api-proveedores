@@ -28,11 +28,14 @@ class ProyectoInvitacionNotification extends Notification implements ShouldBroad
 
     public function via(object $notifiable): array
     {
-        $channels = ['broadcast', 'database'];
+        $channels = [];
 
         if ($this->notifiableHasFcmTokens($notifiable)) {
             $channels[] = FcmChannel::class;
         }
+
+        $channels[] = 'database';
+        $channels[] = 'broadcast';
 
         return $channels;
     }
@@ -50,7 +53,7 @@ class ProyectoInvitacionNotification extends Notification implements ShouldBroad
     public function toFcm(object $notifiable): array
     {
         $titulo = 'Invitación a proyecto';
-        $cuerpo = $this->empresaInvita->nombre_comercial.' te invita a «'.$this->proyecto->nombre.'».';
+        $cuerpo = $this->cuerpo();
 
         return [
             'notification' => [
@@ -62,11 +65,14 @@ class ProyectoInvitacionNotification extends Notification implements ShouldBroad
             'data' => $this->withClientAppMeta($this->withNotificationCorrelationId([
                 'type' => 'proyecto-invitacion',
                 'entityId' => (string) $this->proyecto->id,
+                'proyecto_id' => (string) $this->proyecto->id,
+                'proveedor_id' => (string) $this->empresaInvitadaId,
                 'proveedorId' => (string) $this->empresaInvitadaId,
                 'action' => 'view',
                 'title' => $titulo,
                 'body' => $cuerpo,
                 'url' => $this->urlDetalle(),
+                'action_url' => $this->urlDetalle(),
                 'timestamp' => now()->toISOString(),
             ])),
         ];
@@ -83,18 +89,31 @@ class ProyectoInvitacionNotification extends Notification implements ShouldBroad
     private function payload(): array
     {
         return $this->withClientAppMeta($this->withNotificationCorrelationId([
+            'type' => 'proyecto-invitacion',
             'tipo' => 'Proyectos',
             'titulo' => 'Invitación a proyecto',
-            'mensaje' => $this->empresaInvita->nombre_comercial.' te invita a «'.$this->proyecto->nombre.'».',
+            'mensaje' => $this->cuerpo(),
             'icono' => '',
+            'entityId' => $this->proyecto->id,
+            'proyecto_id' => $this->proyecto->id,
+            'proveedor_id' => $this->empresaInvitadaId,
+            'proveedorId' => $this->empresaInvitadaId,
             'data' => [
                 'id' => $this->proyecto->id,
+                'proyecto_id' => $this->proyecto->id,
                 'nombre' => $this->proyecto->nombre,
                 'empresa_invita_id' => $this->empresaInvita->id,
+                'proveedor_id' => $this->empresaInvitadaId,
             ],
             'url' => $this->urlDetalle(),
+            'action_url' => $this->urlDetalle(),
             'timestamp' => now()->toISOString(),
         ]));
+    }
+
+    private function cuerpo(): string
+    {
+        return $this->empresaInvita->nombre_comercial.' te invita a «'.$this->proyecto->nombre.'».';
     }
 
     private function urlDetalle(): string

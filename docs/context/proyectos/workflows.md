@@ -11,7 +11,7 @@
 1. Una empresa ya participante (`aceptado`) invita a otra (`proveedor_id` distinto).
 2. Antes puede buscar candidatas con `GET …/empresas-para-invitar` (excluye aceptadas/pendientes y a sí misma).
 3. Alta o actualización de `proyecto_empresas` a `pendiente`; `invitado_en` = now.
-4. Notificación a gerente/supervisor de la empresa invitada (app `gestion`; deep-link al detalle).
+4. Push y aviso en bandeja a gerente/supervisor de la empresa invitada (app `gestion`; `proveedor_id` de la invitada; deep-link al detalle). El push sale aunque falle el aviso en tiempo real. El rol se toma de la membresía y, si falta, del rol de la cuenta.
 5. Si el estado era `rechazado`, `invitar` de nuevo lo deja en `pendiente` (reinvitar).
 
 ## Cancelar invitación

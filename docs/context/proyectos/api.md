@@ -19,7 +19,7 @@ Respuesta `ApiResponse`: `status`, `code`, `message`, `data`, `errors`.
 | `PUT` | `/{proyecto}` | Editar configuración general |
 | `DELETE` | `/{proyecto}` | Eliminar (reglas: ver workflows) |
 | `GET` | `/{proyecto}/empresas-para-invitar` | Buscar empresas candidatas (`search`, `per_page`) |
-| `POST` | `/{proyecto}/invitar` | Body `proveedor_id` → `pendiente` + notificación |
+| `POST` | `/{proyecto}/invitar` | Body `proveedor_id` → `pendiente` + push y aviso a gerente/supervisor de la invitada |
 | `POST` | `/{proyecto}/cancelar-invitacion` | Body `proveedor_id` → elimina participación `pendiente` |
 | `POST` | `/{proyecto}/contestar` | Body `aceptar` bool → `aceptado` / `rechazado` |
 

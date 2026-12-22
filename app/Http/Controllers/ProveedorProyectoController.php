@@ -11,7 +11,6 @@ use App\Http\Resources\Proyecto\ProyectoResource;
 use App\Models\Proyecto;
 use App\Models\ProyectoEmpresa;
 use App\Models\Proveedor;
-use App\Models\Role;
 use App\Models\User;
 use App\Models\UserProveedor;
 use App\Notifications\Proyecto\ProyectoInvitacionNotification;
@@ -19,7 +18,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Notification;
 
 class ProveedorProyectoController extends Controller
 {
@@ -391,35 +389,53 @@ class ProveedorProyectoController extends Controller
 
     private function avisarInvitacion(Proyecto $proyecto, Proveedor $empresaInvita, int $empresaInvitadaId): void
     {
-        $roles = Role::query()
-            ->whereIn('nombre', [
-                UserRoleEnumerate::GERENTE->value,
-                UserRoleEnumerate::SUPERVISOR->value,
-            ])
-            ->pluck('id');
+        $permitidos = [
+            UserRoleEnumerate::GERENTE->value,
+            UserRoleEnumerate::SUPERVISOR->value,
+        ];
 
         $userIds = UserProveedor::query()
             ->where('proveedor_id', $empresaInvitadaId)
             ->where('activo', true)
-            ->whereIn('role_id', $roles)
             ->pluck('user_id');
 
-        $usuarios = User::query()->whereIn('id', $userIds)->get();
+        $usuarios = User::query()
+            ->with('role')
+            ->whereIn('id', $userIds)
+            ->get()
+            ->filter(function (User $usuario) use ($empresaInvitadaId, $permitidos) {
+                return in_array(
+                    $usuario->nombreRolEnProveedor($empresaInvitadaId),
+                    $permitidos,
+                    true
+                );
+            })
+            ->values();
 
         if ($usuarios->isEmpty()) {
+            Log::warning('Invitación de proyecto sin destinatarios para el push.', [
+                'proyecto_id' => $proyecto->id,
+                'empresa_invitada_id' => $empresaInvitadaId,
+            ]);
+
             return;
         }
 
-        try {
-            Notification::send(
-                $usuarios,
-                new ProyectoInvitacionNotification($proyecto, $empresaInvita, $empresaInvitadaId)
-            );
-        } catch (\Throwable $exception) {
-            Log::warning('No se pudo avisar la invitación al proyecto.', [
-                'proyecto_id' => $proyecto->id,
-                'error' => $exception->getMessage(),
-            ]);
+        foreach ($usuarios as $usuario) {
+            $aviso = new ProyectoInvitacionNotification($proyecto, $empresaInvita, $empresaInvitadaId);
+
+            foreach ($aviso->via($usuario) as $canal) {
+                try {
+                    $usuario->notifyNow(clone $aviso, [$canal]);
+                } catch (\Throwable $exception) {
+                    Log::warning('No se pudo avisar la invitación al proyecto.', [
+                        'proyecto_id' => $proyecto->id,
+                        'user_id' => $usuario->id,
+                        'canal' => $canal,
+                        'error' => $exception->getMessage(),
+                    ]);
+                }
+            }
         }
     }
 }

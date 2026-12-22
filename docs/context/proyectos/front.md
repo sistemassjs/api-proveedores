@@ -16,7 +16,7 @@ Alta de proyecto (nombre, descripción, plazo). Folio y resto de datos maestros 
 
 ## Detalle = espacio
 
-Cabecera con nombre del proyecto (contexto visible solo aquí). Subheader sin back; breadcrumb clicable; acciones contextuales. Botón ℹ️ según vista:
+Cabecera con nombre del proyecto (contexto visible solo aquí). Subheader sin back; breadcrumb clicable; acciones contextuales. En el teléfono las acciones y el tutorial van en una fila debajo del breadcrumb, para que la ruta use todo el ancho. El detalle usa fondo blanco continuo hasta las pestañas, también cuando la lista es corta. Botón ℹ️ según vista:
 
 | Vista | `guideKey` |
 |-------|------------|
@@ -50,7 +50,7 @@ Editable si participación `aceptado` (o creadora). `PUT …/proyectos/{id}`.
 
 Cada vista del hub (empresas, contratos, producción, configuración, alta/detalle de contrato) usa un skeleton con la silueta de esa pantalla. Acciones (invitar, contestar, guardar configuración, folio siguiente) piden confirmación y, tras confirmar, muestran loading. Los avisos de éxito, error o validación se muestran en un modal de información.
 
-Invitar empresa (modal → `empresas-para-invitar` + `invitar`). Apartado Empresas: fichas compactas como las del contrato: rol, nombre, razón social y representante; iniciales si no hay logo. El logo va en los datos de la empresa, junto con correo, teléfono, dirección y RFC, sin repetir esas etiquetas. Correo, teléfono y RFC van en dos columnas cuando la ficha es ancha; el logo y la dirección ocupan el ancho completo. Pendientes (cancelar); reinvitar rechazadas. Banner si la empresa activa tiene invitación pendiente.
+Invitar empresa (modal → `empresas-para-invitar` + `invitar`). El gerente o supervisor de la empresa invitada recibe push; al abrirlo cambia a esa empresa y entra al detalle del proyecto. Apartado Empresas: fichas compactas como las del contrato: rol, nombre, razón social y representante; iniciales si no hay logo. El logo va en los datos de la empresa, junto con correo, teléfono, dirección y RFC, sin repetir esas etiquetas. Correo, teléfono y RFC van en dos columnas cuando la ficha es ancha; el logo y la dirección ocupan el ancho completo. Pendientes (cancelar); reinvitar rechazadas. Banner si la empresa activa tiene invitación pendiente.
 
 Salir = volver al listado o menú (sin modo sticky global).
 

@@ -20,7 +20,7 @@ Rutas legacy `/proyectos/:proyectoId/contratos/*` redirigen al hub con la query 
 
 Shell (`AppStateService`): `Proyectos: #id Nombre` + subtítulo del subdominio (`Contratos`, `Nuevo contrato`, `Editar contrato`, folio del detalle, etc.).
 
-Sub-header: breadcrumb clicable `Proyectos › #id Nombre › Contratos › …` (último tramo = ubicación actual). Menú Empresas/Contratos/Producción en lateral (desktop) o tabs abajo (móvil).
+Sub-header: breadcrumb clicable `Proyectos › #id Nombre › Contratos › …` (último tramo = ubicación actual). En el teléfono las acciones quedan debajo del breadcrumb. Menú Empresas/Contratos/Producción en lateral (desktop) o tabs abajo (móvil).
 
 Deep-link notificación envío: `/pages/proveedor/proyectos/{proyectoId}?contratoId={contratoId}`.
 
