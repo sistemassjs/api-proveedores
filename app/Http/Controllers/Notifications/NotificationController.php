@@ -142,6 +142,7 @@ class NotificationController extends Controller
         $readParam = strtolower(trim((string) $request->input('read', 'unread')));
 
         $query = $user->notifications()->latest();
+        $this->soloNotificacionesConJsonValido($query);
         $this->aplicarFiltroEmpresa($query, $request);
 
         if (in_array($readParam, ['1', 'true', 'read', 'leidas', 'leídas'], true)) {
@@ -215,6 +216,7 @@ class NotificationController extends Controller
     {
         $user = Auth::user();
         $query = $user->unreadNotifications();
+        $this->soloNotificacionesConJsonValido($query);
         $this->aplicarFiltroEmpresa($query, $request);
         $query->update(['read_at' => now()]);
 
@@ -237,6 +239,7 @@ class NotificationController extends Controller
             ->orderBy('created_at', 'desc')
             ->orderBy('id', 'desc');
 
+        $this->soloNotificacionesConJsonValido($query);
         $this->aplicarFiltroEmpresa($query, $request);
 
         if ($lastTimestamp) {
@@ -273,7 +276,8 @@ class NotificationController extends Controller
 
         // Obtener todas las notificaciones no leídas del tipo 'solicitud_pago'
         $notificaciones = $user->unreadNotifications()
-            ->whereRaw("JSON_EXTRACT(data, '$.tipo') = ?", ['solicitud_pago']);
+            ->whereRaw($this->jsonTexto('$.tipo').' = ?', ['solicitud_pago']);
+        $this->soloNotificacionesConJsonValido($notificaciones);
         $this->aplicarFiltroEmpresa($notificaciones, $request);
         $notificaciones = $notificaciones->get();
 
@@ -286,8 +290,8 @@ class NotificationController extends Controller
         ];
 
         foreach ($notificaciones as $notificacion) {
-            $data = json_decode($notificacion->data, true);
-            $subtipo = $data['subtipo'] ?? null;
+            $data = is_string($notificacion->data) ? json_decode($notificacion->data, true) : $notificacion->data;
+            $subtipo = is_array($data) ? ($data['subtipo'] ?? null) : null;
             
             if (isset($counts[$subtipo])) {
                 $counts[$subtipo]++;
@@ -316,9 +320,10 @@ class NotificationController extends Controller
 
         // Buscar la notificación no leída que corresponda a la SP y tipo específico
         $notificaciones = $user->unreadNotifications()
-            ->whereRaw("JSON_EXTRACT(data, '$.tipo') = ?", ['solicitud_pago'])
-            ->whereRaw("JSON_EXTRACT(data, '$.subtipo') = ?", [$subtipo])
-            ->get();
+            ->whereRaw($this->jsonTexto('$.tipo').' = ?', ['solicitud_pago'])
+            ->whereRaw($this->jsonTexto('$.subtipo').' = ?', [$subtipo]);
+        $this->soloNotificacionesConJsonValido($notificaciones);
+        $notificaciones = $notificaciones->get();
 
         // Filtrar por solicitud_pago_id
         $notificacionId = null;
@@ -356,31 +361,52 @@ class NotificationController extends Controller
             return;
         }
 
-        $id = (int) $raw;
-        $query->where(function ($q) use ($id) {
-            $q->where(function ($match) use ($id) {
-                $match->where('data->proveedor_id', $id)
-                    ->orWhere('data->proveedor_id', (string) $id)
-                    ->orWhere('data->proveedorId', $id)
-                    ->orWhere('data->proveedorId', (string) $id)
-                    ->orWhere('data->proveedor_emisor_id', $id)
-                    ->orWhere('data->proveedor_emisor_id', (string) $id)
-                    ->orWhere('data->data->proveedor_id', $id)
-                    ->orWhere('data->data->proveedor_id', (string) $id);
-            })->orWhere(function ($sinEmpresa) {
-                $sinEmpresa->whereNull('data->proveedor_id')
-                    ->whereNull('data->proveedorId')
-                    ->whereNull('data->proveedor_emisor_id')
-                    ->whereNull('data->data->proveedor_id');
+        $id = (string) ((int) $raw);
+        $proveedorId = $this->jsonTexto('$.proveedor_id');
+        $proveedorCamel = $this->jsonTexto('$.proveedorId');
+        $emisor = $this->jsonTexto('$.proveedor_emisor_id');
+        $anidado = $this->jsonTexto('$.data.proveedor_id');
+
+        $query->where(function ($q) use ($id, $proveedorId, $proveedorCamel, $emisor, $anidado) {
+            $q->where(function ($match) use ($id, $proveedorId, $proveedorCamel, $emisor, $anidado) {
+                $match->whereRaw("{$proveedorId} = ?", [$id])
+                    ->orWhereRaw("{$proveedorCamel} = ?", [$id])
+                    ->orWhereRaw("{$emisor} = ?", [$id])
+                    ->orWhereRaw("{$anidado} = ?", [$id]);
+            })->orWhere(function ($sinEmpresa) use ($proveedorId, $proveedorCamel, $emisor, $anidado) {
+                $sinEmpresa->whereRaw("{$proveedorId} IS NULL")
+                    ->whereRaw("{$proveedorCamel} IS NULL")
+                    ->whereRaw("{$emisor} IS NULL")
+                    ->whereRaw("{$anidado} IS NULL");
             });
         });
+    }
+
+    /**
+     * Lee un campo del JSON guardado en notifications.data (columna texto).
+     * Si el texto no es JSON válido, devuelve null y la bandeja no se cae.
+     */
+    private function jsonTexto(string $path): string
+    {
+        return "CASE WHEN JSON_VALID(`data`) THEN NULLIF(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(`data`, '{$path}')), 'null'), '') ELSE NULL END";
     }
 
     private function contarNoLeidasDeEmpresa($user, Request $request): int
     {
         $query = $user->unreadNotifications();
+        $this->soloNotificacionesConJsonValido($query);
         $this->aplicarFiltroEmpresa($query, $request);
 
         return $query->count();
+    }
+
+    /**
+     * notifications.data es texto. Un registro que no sea JSON tumba el listado al leerlo.
+     *
+     * @param  \Illuminate\Database\Eloquent\Relations\MorphMany|\Illuminate\Database\Eloquent\Builder  $query
+     */
+    private function soloNotificacionesConJsonValido($query): void
+    {
+        $query->whereRaw('JSON_VALID(`data`)');
     }
 }

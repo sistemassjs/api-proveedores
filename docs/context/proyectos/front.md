@@ -16,7 +16,7 @@ Alta de proyecto (nombre, descripción, plazo). Folio y resto de datos maestros 
 
 ## Detalle = espacio
 
-Cabecera con nombre del proyecto (contexto visible solo aquí). Subheader sin back; breadcrumb clicable; acciones contextuales. En el teléfono las acciones y el tutorial van en una fila debajo del breadcrumb, para que la ruta use todo el ancho. El detalle usa fondo blanco continuo hasta las pestañas, también cuando la lista es corta. Botón ℹ️ según vista:
+Cabecera con nombre del proyecto (contexto visible solo aquí). Subheader sin back; breadcrumb clicable; acciones contextuales. En el teléfono las acciones y el tutorial van en una fila debajo del breadcrumb, para que la ruta use todo el ancho. Listado, alta y detalle usan fondo blanco. En el teléfono las pestañas del detalle quedan al pie de la pantalla. Botón ℹ️ según vista:
 
 | Vista | `guideKey` |
 |-------|------------|
