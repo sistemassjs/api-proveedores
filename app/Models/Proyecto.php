@@ -85,6 +85,11 @@ class Proyecto extends BaseModel
         return $this->hasMany(ContratoPieza::class, 'proyecto_id');
     }
 
+    public function piezasTerminadas(): HasMany
+    {
+        return $this->hasMany(PiezaTerminada::class, 'proyecto_id');
+    }
+
     /**
      * @param  \Illuminate\Database\Eloquent\Builder<Proyecto>  $query
      * @return \Illuminate\Database\Eloquent\Builder<Proyecto>

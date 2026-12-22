@@ -26,6 +26,7 @@ use App\Http\Controllers\EmpresaConstruccController;
 use App\Http\Controllers\OrdenCompraSolicitudPagoController;
 use App\Http\Controllers\ProveedorOrdenCompraController;
 use App\Http\Controllers\ProveedorContratoPiezaController;
+use App\Http\Controllers\ProveedorProduccionController;
 use App\Http\Controllers\ProveedorProyectoController;
 use App\Http\Controllers\ProveedorPresupuestoController;
 use App\Http\Controllers\ProveedorPresupuestoCarteraClientesController;
@@ -571,6 +572,18 @@ Route::prefix('proveedores')
                         Route::post('/{contrato}/tipos/{tipo}/archivos', [ProveedorContratoPiezaController::class, 'storeArchivoTipo']);
                         Route::post('/{contrato}/tipos/{tipo}/autorizar', [ProveedorContratoPiezaController::class, 'autorizarTipo']);
                         Route::post('/{contrato}/tipos/{tipo}/rechazar', [ProveedorContratoPiezaController::class, 'rechazarTipo']);
+                    });
+
+                /**
+                 * Producción: tablero, reporte y registro de pieza terminada
+                 * @see docs/context/control-calidad/api.md
+                 */
+                Route::prefix('{proyecto}/produccion')
+                    ->group(function () {
+                        Route::get('/', [ProveedorProduccionController::class, 'index']);
+                        Route::get('/piezas', [ProveedorProduccionController::class, 'piezas']);
+                        Route::post('/piezas', [ProveedorProduccionController::class, 'store']);
+                        Route::get('/piezas/{pieza}', [ProveedorProduccionController::class, 'show']);
                     });
             });
 

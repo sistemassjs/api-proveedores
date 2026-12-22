@@ -1,6 +1,6 @@
 # Control de calidad — Base de datos
 
-Migración: `2026_12_12_144945_create_contratos_pieza_tables`. Especificaciones y planos del concepto: `2026_12_21_164012_add_especificaciones_y_planos_concepto_to_contratos`.
+Migración: `2026_12_12_144945_create_contratos_pieza_tables`. Especificaciones y planos del concepto: `2026_12_21_164012_add_especificaciones_y_planos_concepto_to_contratos`. Piezas terminadas: `2026_12_22_100547_create_piezas_terminadas_table`.
 
 ## Models / tablas
 
@@ -10,6 +10,7 @@ Migración: `2026_12_12_144945_create_contratos_pieza_tables`. Especificaciones 
 | `ContratoPiezaTipo` | `contrato_pieza_tipos` | Concepto (UI) capturado en el formulario y su autorización |
 | `PiezaContrato` | `piezas_contrato` | Legacy. El contrato ya no genera un ítem por unidad; al editar se eliminan |
 | `ArchivoContratoPieza` | `archivos_contrato_pieza` | Plano del contrato, foto o plano de un concepto |
+| `PiezaTerminada` | `piezas_terminadas` | Pieza terminada registrada en producción |
 
 No hay modelo de historial ni lista de usuarios por contrato. El aviso al enviar va al gerente y al supervisor de la empresa cliente.
 
@@ -33,7 +34,7 @@ Contenedor: [proyectos/database.md](../proyectos/database.md).
 
 La columna texto legacy `proyecto` se elimina tras backfill a `proyecto_id`.
 
-Relaciones: `proyecto`, `empresaGenera`, `empresaCliente`, `creadoPor`, `tipos`, `archivos`. `piezas` queda solo para datos legacy.
+Relaciones: `proyecto`, `empresaGenera`, `empresaCliente`, `creadoPor`, `tipos`, `archivos`, `piezasTerminadas`. `piezas` queda solo para datos legacy.
 
 Filtros de listado: `search` (nombre del proyecto vía relación / id), `estado`, `empresa_genera_id`, `empresa_cliente_id`, `plazo_desde` y `plazo_hasta` (`YYYY-MM-DD` sobre `plazo_estimado`). Scope implícito por `{proyecto}` en la ruta.
 
@@ -92,3 +93,17 @@ Tabla legacy. Al editar el contrato, el servicio elimina las piezas que hubiera.
 `foto` no se autoriza. Cada concepto nuevo lleva al menos un `plano_concepto`. Un contrato debe conservar al menos un plano autorizable. Los `plano` generales quedan para contratos anteriores.
 
 La URL pública sale de `PublicStorageUrl` en el resource. El modelo no expone la ruta como URL.
+
+## PiezaTerminada
+
+| Columna | Notas |
+|---------|--------|
+| `proyecto_id` | FK `proyectos`. `restrictOnDelete` |
+| `contrato_pieza_id` | FK `contratos_pieza`. Pertenencia de la pieza. `restrictOnDelete` |
+| `foto_nombre` | Nombre original |
+| `foto_ruta` | Disco `public`, carpeta `control-calidad/produccion/{proyecto}/{pieza}` |
+| `lat` / `lng` | Decimal 10,7. Ubicación del dispositivo al registrar |
+| `registrado_por_user_id` | FK `users`, nullable. `nullOnDelete` |
+| `empresa_registro_id` | FK `proveedores`. Empresa de la ruta al registrar. `restrictOnDelete` |
+
+Índice `(proyecto_id, contrato_pieza_id)`. No hay concepto ni número de pieza. El alta se rechaza cuando las piezas terminadas del contrato ya igualan la suma de cantidades de sus conceptos. El registro no exige que el contrato esté `autorizado`. La fecha de registro es `created_at`.

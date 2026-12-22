@@ -4,7 +4,7 @@ Pantallas previstas en `app-proveedores` (feature `proyecto-proveedor/`).
 
 Ruta: `/pages/proveedor/proyectos/`.
 
-Menú **Proyectos** (gerente / supervisor). Entrada principal a contratos/QC.
+Menú **Proyectos** (gerente / supervisor). Entrada principal a contratos y producción.
 
 ## Listado
 
@@ -21,7 +21,7 @@ Cabecera con nombre del proyecto (contexto visible solo aquí). Subheader sin ba
 | Vista | `guideKey` |
 |-------|------------|
 | Empresas | `proyectos-empresas` |
-| Calidad | `proyectos-calidad` |
+| Producción | `proyectos-calidad` |
 | Configuración | `proyectos-configuracion` |
 | Contratos (listado) | `contratos-pieza-listado` |
 | Contratos (formulario) | `contratos-pieza-formulario` |
@@ -33,7 +33,7 @@ Apartados:
 |----------|-----|
 | Empresas | Participantes + invitaciones |
 | Contratos | Listado + alta bajo este proyecto |
-| Control de calidad | Mismo flujo / tab hacia contratos |
+| Producción | En el menú del proyecto, junto a Control de calidad. Muestra el avance de contratos visibles y las piezas terminadas |
 | Configuración | Datos generales del proyecto |
 | Presupuestos | Placeholder |
 | SPP | Placeholder |
@@ -48,9 +48,9 @@ La ubicación de la obra se elige en el mapa de Configuración: al marcar o arra
 
 Editable si participación `aceptado` (o creadora). `PUT …/proyectos/{id}`.
 
-Cada vista del hub (empresas, contratos, calidad, configuración, alta/detalle de contrato) usa un skeleton con la silueta de esa pantalla. Acciones (invitar, contestar, guardar configuración, folio siguiente) piden confirmación y, tras confirmar, muestran loading. Los avisos de éxito, error o validación se muestran en un modal de información.
+Cada vista del hub (empresas, contratos, producción, configuración, alta/detalle de contrato) usa un skeleton con la silueta de esa pantalla. Acciones (invitar, contestar, guardar configuración, folio siguiente) piden confirmación y, tras confirmar, muestran loading. Los avisos de éxito, error o validación se muestran en un modal de información.
 
-Invitar empresa (modal → `empresas-para-invitar` + `invitar`). Apartado Empresas: fichas con el logo dentro de los datos de la empresa, junto al contacto; pendientes (cancelar); reinvitar rechazadas. Banner si la empresa activa tiene invitación pendiente.
+Invitar empresa (modal → `empresas-para-invitar` + `invitar`). Apartado Empresas: fichas compactas como las del contrato: rol, nombre, razón social y representante; iniciales si no hay logo. El logo va en los datos de la empresa, junto con correo, teléfono, dirección y RFC, sin repetir esas etiquetas. Correo, teléfono y RFC van en dos columnas cuando la ficha es ancha; el logo y la dirección ocupan el ancho completo. Pendientes (cancelar); reinvitar rechazadas. Banner si la empresa activa tiene invitación pendiente.
 
 Salir = volver al listado o menú (sin modo sticky global).
 
@@ -63,7 +63,7 @@ Driver.js, `guideKey` en `app-sub-header`, **un paso por elemento / acción**; o
 | `proyectos-listado` | búsqueda, filtros, KPIs, card, + |
 | `proyectos-formulario` | campos alta + cancelar/guardar |
 | `proyectos-empresas` | menú, invitar, fichas, pendientes |
-| `proyectos-calidad` | vacío calidad → contratos |
+| `proyectos-calidad` | avance, registrar pieza, piezas terminadas y control de calidad |
 | `proyectos-configuracion` | folio, clave, obra, estado, notas, guardar |
 | `contratos-pieza-*` | ver [control-calidad/front.md](../control-calidad/front.md) |
 

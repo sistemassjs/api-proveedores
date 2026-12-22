@@ -145,6 +145,7 @@ class ProveedorContratoPiezaController extends Controller
                 ]),
             ])
             ->withSum('tipos as cantidad_fabricar', 'cantidad')
+            ->withCount('piezasTerminadas')
             ->filter($filters);
 
         if ($sortBy === 'proyecto') {
@@ -218,7 +219,7 @@ class ProveedorContratoPiezaController extends Controller
         }
 
         return $this->success(
-            new ContratoPiezaResource($contrato->load(ContratoPieza::eagerLodable())),
+            new ContratoPiezaResource($contrato->load(ContratoPieza::eagerLodable())->loadCount('piezasTerminadas')),
             'Contrato de piezas.'
         );
     }
@@ -282,6 +283,10 @@ class ProveedorContratoPiezaController extends Controller
 
         if ($contrato->estado !== ContratoPieza::ESTADO_BORRADOR) {
             return $this->error('Solo se puede borrar un contrato en borrador.', null, 422);
+        }
+
+        if ($contrato->piezasTerminadas()->exists()) {
+            return $this->error('No se puede borrar un contrato que ya tiene piezas terminadas.', null, 422);
         }
 
         DB::transaction(function () use ($contrato) {

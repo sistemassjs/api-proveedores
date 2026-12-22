@@ -116,6 +116,11 @@ class ContratoPieza extends BaseModel
         return $this->hasMany(ArchivoContratoPieza::class);
     }
 
+    public function piezasTerminadas(): HasMany
+    {
+        return $this->hasMany(PiezaTerminada::class, 'contrato_pieza_id');
+    }
+
     public function puedeEditar(): bool
     {
         return true;
@@ -226,13 +231,15 @@ class ContratoPieza extends BaseModel
      */
     public function avance(): array
     {
+        $terminadas = $this->terminadasRegistradas();
+
         if (! $this->relationLoaded('tipos')) {
             $total = (int) ($this->cantidad_fabricar ?? $this->tipos_sum_cantidad ?? 0);
 
             return [
                 'contratadas' => $total,
-                'terminadas' => 0,
-                'pendientes' => $total,
+                'terminadas' => $terminadas,
+                'pendientes' => max(0, $total - $terminadas),
                 'por_tipo' => [],
             ];
         }
@@ -254,9 +261,22 @@ class ContratoPieza extends BaseModel
 
         return [
             'contratadas' => $total,
-            'terminadas' => 0,
-            'pendientes' => $total,
+            'terminadas' => $terminadas,
+            'pendientes' => max(0, $total - $terminadas),
             'por_tipo' => $porTipo->all(),
         ];
+    }
+
+    private function terminadasRegistradas(): int
+    {
+        if (array_key_exists('piezas_terminadas_count', $this->attributes)) {
+            return (int) $this->piezas_terminadas_count;
+        }
+
+        if ($this->relationLoaded('piezasTerminadas')) {
+            return $this->piezasTerminadas->count();
+        }
+
+        return $this->piezasTerminadas()->count();
     }
 }

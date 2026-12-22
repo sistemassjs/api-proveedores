@@ -31,6 +31,10 @@
 
 Solo con participación relevante y `proyecto_id` del proyecto. Ver [control-calidad/workflows.md](../control-calidad/workflows.md).
 
+## Producción
+
+El tablero y el registro de pieza terminada viven en el proyecto. Ver el flujo de pieza terminada en control de calidad.
+
 ## Eliminar proyecto
 
 MVP: solo la empresa creadora; preferible exigir que no haya contratos, o cascade según migración. Detalle de implementación en el controller.

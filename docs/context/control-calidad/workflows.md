@@ -12,7 +12,7 @@
 
 Genera o Cliente pueden editar el contrato en cualquier estado en que lo vean. Editar actualiza los conceptos y conserva los planos de los conceptos que siguen en el contrato. Si se quita un concepto, se quitan sus planos. Los planos generales anteriores y las fotos del contrato se conservan.
 
-Solo se borra en `borrador`. Se eliminan los archivos del disco y el registro.
+Solo se borra en `borrador`, y solo si el contrato no tiene piezas terminadas registradas. Se eliminan los archivos del disco y el registro.
 
 ## Enviar
 
@@ -43,3 +43,11 @@ Desde `requiere_cambios` la empresa que generó el contrato corrige y vuelve a e
 ## Completado
 
 El valor `completado` existe en el dominio (filtro y `segment_counts`) para cuando el contrato cierre tras el control de fabricación. En esta entrega **ningún flujo lo asigna todavía**: la lógica de `borrador`, `enviado`, `autorizado` y `requiere_cambios` se mantiene.
+
+## Pieza terminada
+
+1. En el proyecto, apartado Producción, gerente o supervisor de una empresa participante registra la pieza.
+2. Indica un contrato visible de ese proyecto en el que su empresa sea Genera o Cliente, sube la foto y toma la ubicación. El contrato puede estar en `borrador`, `enviado`, `requiere_cambios`, `autorizado` o `completado`. La empresa cliente no ve ni registra piezas de un `borrador`.
+3. El registro no crea piezas de antemano y no pide concepto. Se rechaza el alta cuando las piezas terminadas del contrato ya igualan la cantidad solicitada, que es la suma de las cantidades de sus conceptos.
+4. Se avisa a gerencia y supervisión de las empresas que ya ven el contrato, salvo quien registró. En un `borrador` el aviso llega solo a la empresa que lo generó. El aviso abre el detalle de esa pieza.
+5. El tablero suma esas piezas como terminadas del contrato, aunque todavía no esté autorizado. Control de calidad queda como sección del mismo apartado; las evaluaciones aún no se registran.

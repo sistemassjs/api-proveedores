@@ -2,7 +2,7 @@
 
 Las pantallas viven en `app-proveedores` (`contrato-pieza-proveedor/`; UI embebida en el detalle de proyecto).
 
-Entrada canónica: menú **Proyectos** → detalle del proyecto → apartado **Contratos**.
+Entrada canónica: menú **Proyectos** → detalle del proyecto → apartado **Contratos**. La producción se opera en el apartado **Producción** del mismo proyecto.
 
 Ruta canónica (hub): `/pages/proveedor/proyectos/:proyectoId`  
 Query embebidas:
@@ -13,14 +13,18 @@ Query embebidas:
 | `?nuevoContrato=1` | Form alta |
 | `?editarContrato=:id` | Form edición |
 | `?contratoId=:id` | Detalle |
+| `?produccion=1` | Apartado Producción |
+| `?produccion=1&piezaId=:id` | Detalle de una pieza terminada |
 
 Rutas legacy `/proyectos/:proyectoId/contratos/*` redirigen al hub con la query correspondiente.
 
 Shell (`AppStateService`): `Proyectos: #id Nombre` + subtítulo del subdominio (`Contratos`, `Nuevo contrato`, `Editar contrato`, folio del detalle, etc.).
 
-Sub-header: breadcrumb clicable `Proyectos › #id Nombre › Contratos › …` (último tramo = ubicación actual). Menú Empresas/Contratos/Calidad en lateral (desktop) o tabs abajo (móvil).
+Sub-header: breadcrumb clicable `Proyectos › #id Nombre › Contratos › …` (último tramo = ubicación actual). Menú Empresas/Contratos/Producción en lateral (desktop) o tabs abajo (móvil).
 
 Deep-link notificación envío: `/pages/proveedor/proyectos/{proyectoId}?contratoId={contratoId}`.
+
+Deep-link pieza terminada: `/pages/proveedor/proyectos/{proyectoId}?produccion=1&piezaId={piezaId}`.
 
 Ver también [proyectos/front.md](../proyectos/front.md). Implementación UI: chat/front aparte.
 
@@ -72,3 +76,15 @@ Embebido en el mismo panel del proyecto (`?contratoId=:id`).
 Deep-link y rutas legacy `…/contratos/detalle/:id` abren el hub con `?contratoId=:id`.
 
 Suscripciones con `takeUntil(destroy$)`. Carga del listado, formulario y detalle con skeleton de la misma composición, sin spinner de página. Guardar, enviar, eliminar, autorizar, rechazar y quitar archivos o conceptos piden confirmación; tras confirmar se muestra loading de la acción. Los avisos de éxito, error o validación se muestran en un modal de información.
+
+## Producción
+
+Apartado del proyecto, separado del detalle del contrato. Identificador interno: `qc`. En el menú del proyecto, **Producción** y **Control de calidad** ocupan el menú lateral en escritorio y el pie en el teléfono.
+
+Arriba, una tarjeta por contrato visible, con el mismo patrón de Empresas: título de grupo, ficha con borde superior de color, icono, estado, folio, nombre, cantidades y barra de avance. La cuadrícula es la misma que la de empresas. El avance se documenta aunque el contrato todavía no esté autorizado. Control de calidad muestra el vacío de evaluaciones; el flujo de revisión queda para después.
+
+El subheader tiene **+** para registrar pieza cuando la sección es Producción y el formulario está cerrado. Con el formulario abierto, el subheader muestra cancelar y registrar, como en las demás pantallas del proyecto. El formulario vive en el mismo panel blanco de Configuración, con sus campos compactos: etiqueta tenue, icono y control. Pide un contrato visible que todavía tenga piezas pendientes, foto y ubicación del dispositivo. La foto admite JPG, PNG o WEBP hasta 10 MB. No se puede registrar más piezas que las solicitadas en el contrato. Registrar pide confirmación y luego loading de la acción.
+
+La lista de producción muestra cada pieza como ficha de empresa: foto, folio, contrato, fecha y quien la registró. Al abrirla se usa la cabecera y el panel de Configuración, con la foto y esos datos. Carga del tablero con skeleton. Tour: `proyectos-calidad`.
+
+Servicio: `produccion.service.ts`. Modelos: `produccion.model.ts`.

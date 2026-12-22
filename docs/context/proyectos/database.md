@@ -25,7 +25,7 @@
 | `direccion_obra_lng` | Nullable, decimal 10,7. Longitud del punto de obra |
 | `creado_por_user_id` | FK `users`, nullable |
 
-Relaciones: `empresaCrea`, `creadoPor`, `empresas` (`ProyectoEmpresa`), `contratosPieza` (contratos del dominio QC; tabla actual `contratos_pieza`).
+Relaciones: `empresaCrea`, `creadoPor`, `empresas` (`ProyectoEmpresa`), `contratosPieza` (contratos del dominio QC; tabla actual `contratos_pieza`), `piezasTerminadas` (producción; tabla `piezas_terminadas`).
 
 Filtros listado: `search` (nombre, clave, folio, dirección), `estado`.
 

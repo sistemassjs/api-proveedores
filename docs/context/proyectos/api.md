@@ -37,6 +37,12 @@ Prefijo canónico:
 
 Detalle en [control-calidad/api.md](../control-calidad/api.md). Path único; no hay `…/contratos-pieza`.
 
+## Producción
+
+Prefijo: `proveedores/{proveedor}/proyectos/{proyecto}/produccion`
+
+Tablero, piezas terminadas y registro de pieza. Detalle en [control-calidad/api.md](../control-calidad/api.md).
+
 ## Cuerpo crear / editar proyecto
 
 ```json

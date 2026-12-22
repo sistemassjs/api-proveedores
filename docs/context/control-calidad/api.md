@@ -27,7 +27,7 @@ Requests: `App\Http\Requests\ControlCalidad\`.
 | `POST` | `/` | Crear borrador (`proyecto_id` = ruta) |
 | `GET` | `/{contrato}` | Detalle |
 | `PUT` | `/{contrato}` | Editar (Genera o Cliente; cualquier estado visible) |
-| `DELETE` | `/{contrato}` | Borrar borrador |
+| `DELETE` | `/{contrato}` | Borrar borrador. Se rechaza si el contrato ya tiene piezas terminadas. |
 | `POST` | `/{contrato}/enviar` | Enviar. Requiere al menos un concepto y un plano por concepto (o planos generales de un contrato anterior). |
 | `POST` | `/{contrato}/archivos` | Plano o foto del contrato |
 | `POST` | `/{contrato}/tipos/{tipo}/archivos` | Plano del concepto |
@@ -92,8 +92,29 @@ PDF, JPG, PNG o WEBP. Máximo 10 MB.
 
 ## Respuesta
 
-Listado: `proyecto_id` / proyecto breve, empresas, plazo, estado, conteos y avance (terminadas en 0).
+Listado: `proyecto_id` / proyecto breve, empresas, plazo, estado, conteos y avance. Terminadas = piezas registradas en producción.
 
 Detalle: `uuid`, `descripcion`, tipos con autorización, cantidad, unidad, especificaciones y planos del concepto, más planos generales y fotos con URL. `proyecto_ref` incluye `fecha_inicio`, `direccion_obra` y, si existen, `direccion_obra_lat` y `direccion_obra_lng` del proyecto. Cada empresa del acuerdo (`empresa_genera`, `empresa_cliente`) incluye nombre, razón social, logo de la empresa, RFC, correo, teléfono, dirección y datos del representante.
 
 La vista previa devuelve los conceptos con su cantidad, sin expandir piezas.
+
+El avance del contrato cuenta las piezas terminadas registradas en producción. Por concepto, las terminadas siguen en 0 porque la pieza no se liga a un concepto.
+
+## Producción
+
+Prefijo: `proveedores/{proveedor}/proyectos/{proyecto}/produccion`
+
+Controlador: `ProveedorProduccionController`. Mismas reglas de rol y participación aceptada.
+
+| Método | Ruta | Acción |
+|--------|------|--------|
+| `GET` | `/` | Tablero: contratos visibles de esa empresa y hasta 50 piezas terminadas |
+| `GET` | `/piezas` | Listado paginado (`per_page` máx. 50) |
+| `POST` | `/piezas` | Registrar pieza. `multipart`: `contrato_id`, `foto`, `lat`, `lng` |
+| `GET` | `/piezas/{pieza}` | Detalle de la pieza |
+
+Se registra sobre un contrato visible de ese proyecto, en cualquier estado. La empresa de la ruta tiene que ser Genera o Cliente. La empresa cliente no ve el `borrador` ni registra piezas sobre él. El registro no exige `autorizado`. Si las piezas terminadas del contrato ya alcanzan la suma de cantidades de sus conceptos, el alta responde 422.
+
+La foto es JPG, PNG o WEBP, máximo 10 MB. Se guarda en disco `public`, carpeta `control-calidad/produccion/{proyecto}/{pieza}`.
+
+Al registrar se avisa al gerente y al supervisor activos de las empresas que ya ven el contrato, en Gestión Plus, excepto el usuario que registró. En un `borrador` el aviso llega solo a la empresa que lo generó. El enlace abre `/pages/proveedor/proyectos/{proyectoId}?produccion=1&piezaId={piezaId}`. Tipo de aviso: `pieza-terminada`.
