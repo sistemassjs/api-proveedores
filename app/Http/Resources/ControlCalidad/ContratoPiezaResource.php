@@ -36,6 +36,16 @@ class ContratoPiezaResource extends JsonResource
                 if (array_key_exists('direccion_obra', $attrs)) {
                     $ref['direccion_obra'] = $this->proyecto->direccion_obra;
                 }
+                if (array_key_exists('direccion_obra_lat', $attrs)) {
+                    $ref['direccion_obra_lat'] = $this->proyecto->direccion_obra_lat !== null
+                        ? (float) $this->proyecto->direccion_obra_lat
+                        : null;
+                }
+                if (array_key_exists('direccion_obra_lng', $attrs)) {
+                    $ref['direccion_obra_lng'] = $this->proyecto->direccion_obra_lng !== null
+                        ? (float) $this->proyecto->direccion_obra_lng
+                        : null;
+                }
 
                 return $ref;
             }),

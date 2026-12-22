@@ -15,7 +15,7 @@ Respuesta `ApiResponse`: `status`, `code`, `message`, `data`, `errors`.
 | `GET` | `/` | Listado (creados o donde participa) |
 | `GET` | `/next-folio` | Preview del siguiente folio `PRY-###` de la empresa |
 | `POST` | `/` | Crear (+ participante creador `aceptado`; folio auto si no viene) |
-| `GET` | `/{proyecto}` | Detalle + empresas + conteos |
+| `GET` | `/{proyecto}` | Detalle + empresas (logo de la empresa y datos de contacto) + conteos |
 | `PUT` | `/{proyecto}` | Editar configuración general |
 | `DELETE` | `/{proyecto}` | Eliminar (reglas: ver workflows) |
 | `GET` | `/{proyecto}/empresas-para-invitar` | Buscar empresas candidatas (`search`, `per_page`) |
@@ -49,6 +49,8 @@ Detalle en [control-calidad/api.md](../control-calidad/api.md). Path único; no 
   "fecha_inicio": "2026-01-15",
   "plazo_estimado": "2026-12-31",
   "direccion_obra": "Calle Ejemplo 123, Los Mochis",
+  "direccion_obra_lat": 25.7905,
+  "direccion_obra_lng": -108.9859,
   "estado": "activo"
 }
 ```

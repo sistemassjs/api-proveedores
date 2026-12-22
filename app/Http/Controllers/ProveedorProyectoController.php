@@ -76,6 +76,8 @@ class ProveedorProyectoController extends Controller
                 'plazo_estimado' => $datos['plazo_estimado'] ?? null,
                 'fecha_inicio' => $datos['fecha_inicio'] ?? null,
                 'direccion_obra' => $datos['direccion_obra'] ?? null,
+                'direccion_obra_lat' => $datos['direccion_obra_lat'] ?? null,
+                'direccion_obra_lng' => $datos['direccion_obra_lng'] ?? null,
                 'creado_por_user_id' => $request->user()->id,
             ]);
 
@@ -137,6 +139,11 @@ class ProveedorProyectoController extends Controller
             'direccion_obra' => $datos['direccion_obra'] ?? null,
             'estado' => $datos['estado'] ?? $proyecto->estado,
         ];
+
+        if (array_key_exists('direccion_obra_lat', $datos) || array_key_exists('direccion_obra_lng', $datos)) {
+            $payload['direccion_obra_lat'] = $datos['direccion_obra_lat'] ?? null;
+            $payload['direccion_obra_lng'] = $datos['direccion_obra_lng'] ?? null;
+        }
 
         if (array_key_exists('folio', $datos) && $datos['folio'] !== null) {
             $payload['folio'] = (int) $datos['folio'];

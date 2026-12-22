@@ -63,7 +63,7 @@ class ContratoPieza extends BaseModel
     public static function eagerLodable(): array
     {
         return [
-            'proyecto:id,nombre,estado,fecha_inicio,direccion_obra',
+            'proyecto:id,nombre,estado,fecha_inicio,direccion_obra,direccion_obra_lat,direccion_obra_lng',
             'empresaGenera:id,nombre_comercial,razon_social,logo,rfc,email,telefono_codigo_pais,telefono,direccion_empresa,contacto_nombre,contacto_cargo,contacto_telefono,contacto_correo',
             'empresaCliente:id,nombre_comercial,razon_social,logo,rfc,email,telefono_codigo_pais,telefono,direccion_empresa,contacto_nombre,contacto_cargo,contacto_telefono,contacto_correo',
             'tipos.autorizadoPor:id,name',

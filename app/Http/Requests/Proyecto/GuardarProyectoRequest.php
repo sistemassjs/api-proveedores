@@ -50,6 +50,8 @@ class GuardarProyectoRequest extends FormRequest
             'plazo_estimado' => ['nullable', 'date'],
             'fecha_inicio' => ['nullable', 'date'],
             'direccion_obra' => ['nullable', 'string', 'max:500'],
+            'direccion_obra_lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:direccion_obra_lng'],
+            'direccion_obra_lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:direccion_obra_lat'],
             'estado' => ['nullable', 'string', Rule::in(Proyecto::ESTADOS)],
         ];
     }
@@ -68,6 +70,10 @@ class GuardarProyectoRequest extends FormRequest
             'clave.regex' => 'La clave solo admite letras, números, punto, guion y guion bajo.',
             'estado.in' => 'El estado del proyecto no es válido.',
             'direccion_obra.max' => 'La dirección no puede superar 500 caracteres.',
+            'direccion_obra_lat.between' => 'La latitud de la obra no es válida.',
+            'direccion_obra_lat.required_with' => 'Indica la latitud y la longitud de la obra.',
+            'direccion_obra_lng.between' => 'La longitud de la obra no es válida.',
+            'direccion_obra_lng.required_with' => 'Indica la latitud y la longitud de la obra.',
         ];
     }
 
@@ -84,6 +90,13 @@ class GuardarProyectoRequest extends FormRequest
         foreach (['descripcion', 'notas_internas', 'direccion_obra'] as $campo) {
             $valor = $this->input($campo);
             if (is_string($valor) && trim($valor) === '') {
+                $this->merge([$campo => null]);
+            }
+        }
+
+        foreach (['direccion_obra_lat', 'direccion_obra_lng'] as $campo) {
+            $valor = $this->input($campo);
+            if ($valor === '' || $valor === null) {
                 $this->merge([$campo => null]);
             }
         }

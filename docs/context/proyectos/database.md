@@ -21,6 +21,8 @@
 | `plazo_estimado` | Fecha, nullable |
 | `fecha_inicio` | Fecha, nullable |
 | `direccion_obra` | Nullable, máx. 500 |
+| `direccion_obra_lat` | Nullable, decimal 10,7. Latitud del punto de obra |
+| `direccion_obra_lng` | Nullable, decimal 10,7. Longitud del punto de obra |
 | `creado_por_user_id` | FK `users`, nullable |
 
 Relaciones: `empresaCrea`, `creadoPor`, `empresas` (`ProyectoEmpresa`), `contratosPieza` (contratos del dominio QC; tabla actual `contratos_pieza`).

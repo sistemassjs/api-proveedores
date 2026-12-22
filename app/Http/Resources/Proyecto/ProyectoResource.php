@@ -24,6 +24,8 @@ class ProyectoResource extends JsonResource
             'plazo_estimado' => $this->plazo_estimado?->format('Y-m-d'),
             'fecha_inicio' => $this->fecha_inicio?->format('Y-m-d'),
             'direccion_obra' => $this->direccion_obra,
+            'direccion_obra_lat' => $this->direccion_obra_lat !== null ? (float) $this->direccion_obra_lat : null,
+            'direccion_obra_lng' => $this->direccion_obra_lng !== null ? (float) $this->direccion_obra_lng : null,
             'empresa_crea_id' => (int) $this->empresa_crea_id,
             'empresa_crea' => $this->whenLoaded('empresaCrea', fn () => [
                 'id' => (int) $this->empresaCrea->id,

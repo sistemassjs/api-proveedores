@@ -94,6 +94,6 @@ PDF, JPG, PNG o WEBP. Máximo 10 MB.
 
 Listado: `proyecto_id` / proyecto breve, empresas, plazo, estado, conteos y avance (terminadas en 0).
 
-Detalle: `uuid`, `descripcion`, tipos con autorización, cantidad, unidad, especificaciones y planos del concepto, más planos generales y fotos con URL. `proyecto_ref` incluye `fecha_inicio` y `direccion_obra` del proyecto. Cada empresa del acuerdo (`empresa_genera`, `empresa_cliente`) incluye nombre, razón social, logo, RFC, correo, teléfono, dirección y datos del representante.
+Detalle: `uuid`, `descripcion`, tipos con autorización, cantidad, unidad, especificaciones y planos del concepto, más planos generales y fotos con URL. `proyecto_ref` incluye `fecha_inicio`, `direccion_obra` y, si existen, `direccion_obra_lat` y `direccion_obra_lng` del proyecto. Cada empresa del acuerdo (`empresa_genera`, `empresa_cliente`) incluye nombre, razón social, logo de la empresa, RFC, correo, teléfono, dirección y datos del representante.
 
 La vista previa devuelve los conceptos con su cantidad, sin expandir piezas.

@@ -1,0 +1,15 @@
+---
+description: No verificar con scripts, navegador ni comandos extra
+alwaysApply: true
+---
+
+# Sin verificación por comandos
+
+El usuario no quiere comprobaciones que alargan el trabajo. No hay que volver a pedírselo.
+
+- No abras el navegador, no inicies sesión, no captures pantallas y no midas la interfaz.
+- No escribas ni ejecutes scripts de verificación, diagnóstico o captura.
+- No consultes la API ni la base de datos solo para comprobar un cambio.
+- No cambies datos temporales para una prueba.
+- Haz el cambio pedido y responde con lo que se modificó.
+- Usa la terminal solo si el usuario la pide, o si el propio cambio lo exige.

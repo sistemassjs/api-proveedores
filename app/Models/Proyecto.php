@@ -29,6 +29,8 @@ class Proyecto extends BaseModel
         'plazo_estimado',
         'fecha_inicio',
         'direccion_obra',
+        'direccion_obra_lat',
+        'direccion_obra_lng',
         'creado_por_user_id',
     ];
 
@@ -38,6 +40,8 @@ class Proyecto extends BaseModel
         'creado_por_user_id' => 'integer',
         'plazo_estimado' => 'date',
         'fecha_inicio' => 'date',
+        'direccion_obra_lat' => 'float',
+        'direccion_obra_lng' => 'float',
     ];
 
     protected static $filters = [
@@ -49,7 +53,7 @@ class Proyecto extends BaseModel
     {
         return [
             'empresaCrea:id,nombre_comercial,razon_social',
-            'empresas.proveedor:id,nombre_comercial,razon_social',
+            'empresas.proveedor:id,nombre_comercial,razon_social,logo,rfc,email,telefono_codigo_pais,telefono,direccion_empresa,contacto_nombre,contacto_cargo,contacto_telefono,contacto_correo',
         ];
     }
 

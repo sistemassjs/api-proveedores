@@ -44,11 +44,13 @@ Primera opción del menú. Panel de formulario sin tabs ni card resumen. Control
 
 Campos: folio (`PRY-###` auto o manual), clave, nombre, descripción, fecha inicio, plazo, dirección de obra, estado, notas internas.
 
+La ubicación de la obra se elige en el mapa de Configuración: al marcar o arrastrar el punto se completa la dirección, y también se puede usar la ubicación del dispositivo con el botón correspondiente. La rueda y el desplazamiento de un dedo mueven la página; el mapa se acerca con + y −, y en el teléfono se mueve con dos dedos. Si se corrige el texto a mano, el punto del mapa se suelta. Las coordenadas (`direccion_obra_lat`, `direccion_obra_lng`) se guardan con la dirección. El mapa es Leaflet con teselas de OpenStreetMap y una altura fija para que se vea el plano. Si el mapa no carga, la dirección se puede escribir igual. El formulario del contrato también permite marcar esa ubicación en el mapa; al guardar el contrato se actualiza el proyecto. El detalle del contrato la muestra en lectura, con el mapa más bajo que en el formulario.
+
 Editable si participación `aceptado` (o creadora). `PUT …/proyectos/{id}`.
 
 Cada vista del hub (empresas, contratos, calidad, configuración, alta/detalle de contrato) usa un skeleton con la silueta de esa pantalla. Acciones (invitar, contestar, guardar configuración, folio siguiente) piden confirmación y, tras confirmar, muestran loading. Los avisos de éxito, error o validación se muestran en un modal de información.
 
-Invitar empresa (modal → `empresas-para-invitar` + `invitar`). Apartado Empresas: fichas con logo y datos de contacto; pendientes (cancelar); reinvitar rechazadas. Banner si la empresa activa tiene invitación pendiente.
+Invitar empresa (modal → `empresas-para-invitar` + `invitar`). Apartado Empresas: fichas con el logo dentro de los datos de la empresa, junto al contacto; pendientes (cancelar); reinvitar rechazadas. Banner si la empresa activa tiene invitación pendiente.
 
 Salir = volver al listado o menú (sin modo sticky global).
 
