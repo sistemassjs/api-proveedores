@@ -86,9 +86,9 @@ Query: `segmento=generados|recibidos` (default `generados`), `search`, `estado`,
 
 ## Archivos
 
-`multipart`. Plano o foto del contrato: campo `archivo` y `alcance` (`plano` o `foto`). Plano del concepto: solo `archivo` en `…/tipos/{tipo}/archivos`.
+`multipart`. Anexo del contrato (plano o foto): campo `archivo` y `alcance` (`plano` o `foto`). Plano del concepto: solo `archivo` en `…/tipos/{tipo}/archivos`.
 
-PDF, JPG, PNG o WEBP. Máximo 10 MB.
+Cualquier tipo de archivo. Máximo 10 MB. La ruta en disco conserva la extensión original y la respuesta incluye `nombre` y `url` para descargarlo.
 
 ## Respuesta
 

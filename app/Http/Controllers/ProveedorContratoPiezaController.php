@@ -23,10 +23,12 @@ use App\Notifications\ControlCalidad\ContratoPiezaEnviadoNotification;
 use App\Services\ControlCalidad\ContratoPiezaGeneracionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ProveedorContratoPiezaController extends Controller
 {
@@ -354,7 +356,7 @@ class ProveedorContratoPiezaController extends Controller
 
         $alcance = (string) $request->validated('alcance');
         $archivo = $request->file('archivo');
-        $ruta = $archivo->store('control-calidad/contratos/'.$contrato->id, 'public');
+        $ruta = $this->guardarArchivoContrato($archivo, 'control-calidad/contratos/'.$contrato->id);
 
         $contrato->archivos()->create([
             'alcance' => $alcance,
@@ -436,7 +438,10 @@ class ProveedorContratoPiezaController extends Controller
         }
 
         $archivo = $request->file('archivo');
-        $ruta = $archivo->store('control-calidad/contratos/'.$contrato->id.'/conceptos/'.$tipo->id, 'public');
+        $ruta = $this->guardarArchivoContrato(
+            $archivo,
+            'control-calidad/contratos/'.$contrato->id.'/conceptos/'.$tipo->id
+        );
 
         $contrato->archivos()->create([
             'contrato_pieza_tipo_id' => $tipo->id,
@@ -636,6 +641,33 @@ class ProveedorContratoPiezaController extends Controller
             new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
             $autoriza ? 'Plano autorizado.' : 'Plano rechazado.'
         );
+    }
+
+    /**
+     * Conserva la extensión original para que un archivo que no sea imagen
+     * se guarde con su tipo y se pueda descargar por la URL pública.
+     */
+    private function guardarArchivoContrato(?UploadedFile $archivo, string $directorio): string
+    {
+        if (! $archivo instanceof UploadedFile) {
+            throw new \RuntimeException('No se recibió el archivo.');
+        }
+
+        $extension = strtolower((string) $archivo->getClientOriginalExtension());
+        $nombreDisco = Str::random(40);
+
+        if ($extension !== '' && preg_match('/^[a-z0-9]{1,20}$/', $extension) === 1) {
+            $nombreDisco .= '.'.$extension;
+        } elseif ($guessed = $archivo->guessExtension()) {
+            $nombreDisco .= '.'.$guessed;
+        }
+
+        $ruta = $archivo->storeAs($directorio, $nombreDisco, 'public');
+        if ($ruta === false) {
+            throw new \RuntimeException('No se pudo guardar el archivo.');
+        }
+
+        return $ruta;
     }
 
     private function autorizarOperacion(Request $request, Proveedor $proveedor): ?JsonResponse
