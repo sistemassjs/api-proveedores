@@ -26,7 +26,7 @@ Al enviar:
 
 - las autorizaciones de conceptos (API `tipos`) y de planos vuelven a `pendiente`;
 - el estado pasa a `enviado`;
-- se avisa al gerente y al supervisor activos de la empresa cliente, en la app Gestión Plus (`forClientApps('gestion')`). El rol se toma de la membresía y, si falta, del rol de la cuenta. El aviso lleva `proveedor_id` del cliente y abre `/pages/proveedor/proyectos/{proyectoId}?contratoId={contratoId}`. El push sale aunque falle el aviso en tiempo real.
+- se avisa al gerente y al supervisor activos de la empresa cliente, en la app Gestión Plus (`forClientApps('gestion')`). El rol se toma de la membresía y, si falta, del rol de la cuenta. El aviso lleva `proveedor_id` del cliente y abre `/pages/proveedor/proyectos/{proyectoId}?contratoId={contratoId}`. El push sale aunque falle el aviso en tiempo real, con el mismo formato FCM de presupuestos: `title` y `body`.
 
 La empresa cliente no ve borradores.
 

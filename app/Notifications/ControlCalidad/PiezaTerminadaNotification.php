@@ -2,7 +2,6 @@
 
 namespace App\Notifications\ControlCalidad;
 
-use App\Channels\FcmChannel;
 use App\Models\PiezaTerminada;
 use App\Traits\NotificationCorrelationId;
 use App\Traits\TargetsClientApp;
@@ -26,16 +25,13 @@ class PiezaTerminadaNotification extends Notification implements ShouldBroadcast
 
     public function via(object $notifiable): array
     {
-        $channels = [];
+        $via = ['database', 'broadcast'];
 
         if ($this->notifiableHasFcmTokens($notifiable)) {
-            $channels[] = FcmChannel::class;
+            $via[] = 'fcm';
         }
 
-        $channels[] = 'database';
-        $channels[] = 'broadcast';
-
-        return $channels;
+        return $via;
     }
 
     public function toBroadcast(object $notifiable): BroadcastMessage
@@ -48,33 +44,35 @@ class PiezaTerminadaNotification extends Notification implements ShouldBroadcast
         return 'pieza-terminada';
     }
 
-    public function toFcm(object $notifiable): array
+    public function toFcm(object $notifiable): void
     {
+        if (! $this->notifiableHasFcmTokens($notifiable)) {
+            return;
+        }
+
         $titulo = 'Pieza terminada';
         $cuerpo = $this->cuerpo();
 
-        return [
-            'notification' => [
-                'title' => $titulo,
-                'body' => $cuerpo,
-                'icon' => '/assets/icon/favicon.png',
-                'click_action' => 'FLUTTER_NOTIFICATION_CLICK',
-            ],
-            'data' => $this->withClientAppMeta($this->withNotificationCorrelationId([
-                'type' => 'pieza-terminada',
-                'entityId' => (string) $this->pieza->id,
-                'proyecto_id' => (string) $this->pieza->proyecto_id,
-                'contrato_id' => (string) $this->pieza->contrato_pieza_id,
-                'proveedor_id' => (string) $this->proveedorDestinoId,
-                'proveedorId' => (string) $this->proveedorDestinoId,
-                'action' => 'view',
-                'title' => $titulo,
-                'body' => $cuerpo,
-                'url' => $this->urlReporte(),
-                'action_url' => $this->urlReporte(),
-                'timestamp' => now()->toISOString(),
-            ])),
-        ];
+        $this->sendFcmToNotifiable($notifiable, [
+            'title' => $titulo,
+            'body' => $cuerpo,
+        ], $this->withClientAppMeta($this->withNotificationCorrelationId([
+            'titulo' => $titulo,
+            'mensaje' => $cuerpo,
+            'tipo' => 'pieza-terminada',
+            'type' => 'pieza-terminada',
+            'entityId' => (string) $this->pieza->id,
+            'proyecto_id' => (string) $this->pieza->proyecto_id,
+            'contrato_id' => (string) $this->pieza->contrato_pieza_id,
+            'proveedor_id' => (string) $this->proveedorDestinoId,
+            'proveedorId' => (string) $this->proveedorDestinoId,
+            'action' => 'view',
+            'title' => $titulo,
+            'body' => $cuerpo,
+            'url' => $this->urlReporte(),
+            'action_url' => $this->urlReporte(),
+            'timestamp' => now()->toIso8601String(),
+        ])));
     }
 
     public function toArray(object $notifiable): array

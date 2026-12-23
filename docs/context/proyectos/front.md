@@ -16,7 +16,7 @@ Alta de proyecto (nombre, descripción, plazo). Folio y resto de datos maestros 
 
 ## Detalle = espacio
 
-Cabecera con nombre del proyecto (contexto visible solo aquí). En escritorio el subheader no lleva back: breadcrumb clicable y acciones contextuales. En el teléfono el subheader del detalle muestra solo los botones de acción y el tutorial; la navegación del proyecto son las pestañas del pie. Listado, alta y detalle usan fondo blanco. Botón ℹ️ según vista:
+Cabecera con nombre del proyecto (contexto visible solo aquí). En escritorio el subheader no lleva back: breadcrumb clicable y acciones contextuales. En el teléfono el subheader del detalle muestra solo los botones de acción y el tutorial; la navegación del proyecto son las pestañas del pie, por encima del borde inferior y del área segura. Listado, alta y detalle usan fondo blanco. Botón ℹ️ según vista:
 
 | Vista | `guideKey` |
 |-------|------------|
