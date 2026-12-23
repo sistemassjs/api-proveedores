@@ -2,15 +2,15 @@
 
 Dominio **aislado** bajo **Proyectos**. Los contratos (recurso API `contratos`) existen **solo** dentro de un proyecto. Una empresa genera el contrato y la otra autoriza planos y conceptos (API: `tipos`).
 
-El contrato **no** lleva el control de producción. No genera una pieza, clave ni serie por cada unidad. Cada concepto indica la cantidad a fabricar, sus planos y las especificaciones de fabricación y de control de calidad.
+El contrato **no** lleva el control de producción. No genera una pieza, clave ni serie por cada unidad. Cada concepto indica la cantidad a fabricar. Material, especificaciones, acabado, control de calidad, planos y anexos son opcionales.
 
 La producción vive en el proyecto, aparte del detalle del contrato. El apartado **Producción** muestra el avance de los contratos visibles y las piezas terminadas. El contrato solo indica a qué acuerdo pertenece cada pieza. El registro no espera a que el contrato quede `autorizado`.
 
-No usa catálogo, solicitudes de pago, presupuestos ni cotizaciones. Contenedor: [proyectos/](../proyectos/). Plataforma: empresas (`proveedores`), usuarios, storage y avisos de la app `gestion`.
+No usa catálogo, solicitudes de pago, presupuestos ni cotizaciones. Contenedor: [proyectos/](../proyectos/). Plataforma: empresas (`proveedores`), usuarios, storage, avisos de la app `gestion`, constancia fiscal, cuentas bancarias y tarjetas de presentación de la empresa de la ruta.
 
 ## Propósito
 
-Cargar un contrato con conceptos (API `tipos`), cantidad, planos y especificaciones, y dejar que la empresa cliente autorice o rechace.
+Cargar un contrato con conceptos (API `tipos`) y cantidad, y dejar que la empresa cliente autorice o rechace. Planos, anexos y especificaciones de cada concepto son opcionales.
 
 La pieza terminada se registra en producción con contrato, foto, ubicación del dispositivo, usuario y fecha. No se precrean piezas numeradas y no se exige un concepto. No se pueden registrar más piezas que la cantidad solicitada del contrato. Las fichas de revisión de control de calidad siguen pendientes.
 
@@ -21,11 +21,13 @@ La pieza terminada se registra en producción con contrato, foto, ubicación del
 | Contenedor Proyecto + invitaciones | **Hecho** (API) — ver [proyectos/](../proyectos/) |
 | Contrato solo bajo `proyecto_id` | **Hecho** (API) |
 | Prefijo API `…/proyectos/{proyecto}/contratos` | **Hecho** (legacy `contratos-pieza` eliminado) |
-| Conceptos con cantidad, planos y especificaciones | **Hecho** (API) |
-| Planos del concepto (al menos uno por concepto) | **Hecho** (API) |
+| Conceptos con cantidad, características de fabricación y control de calidad | **Hecho** (API) |
+| Planos y anexos del concepto, ambos opcionales | **Hecho** (API) |
 | Envío y autorización por plano y por concepto | **Hecho** (API) |
 | Aviso al enviar, al aceptar o rechazar, y al modificar el contrato | **Hecho** (API) |
 | Listado, formulario y detalle en la PWA | **Hecho** |
+| Sello de acuerdo al aceptar y PDF A4 con márgenes de 25 mm | **Hecho** |
+| Términos configurables del contrato de fabricación y datos de cada empresa con su consentimiento | **Hecho** |
 | Tablero de producción y registro de pieza terminada | **Hecho** (API y PWA) |
 | Aviso de pieza terminada del fabricante al cliente | **Hecho** (API) |
 | Fichas de revisión | **Pendiente** |
@@ -45,9 +47,9 @@ Por cada concepto el contrato guarda:
 
 - nombre y clave
 - cantidad a fabricar (1…N) y unidad de medida
-- planos del concepto
-- especificaciones de fabricación
-- especificaciones de control de calidad
+- material, opcional y visible en el concepto
+- a partir de especificaciones, el resto queda opcional: especificaciones, acabado, otras características, control de calidad, planos y anexos
+- los planos, si existen, se autorizan; los anexos no se autorizan
 
 La `clave_base` no se repite entre conceptos del mismo contrato. La cantidad no se desglosa en ítems numerados.
 

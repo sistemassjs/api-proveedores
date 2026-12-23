@@ -22,7 +22,10 @@ class ContratoPiezaTipo extends BaseModel
         'clave_base',
         'cantidad',
         'unidad_medida',
+        'material',
         'especificaciones_fabricacion',
+        'acabado',
+        'caracteristicas_adicionales',
         'especificaciones_control_calidad',
         'estado_autorizacion',
         'autorizado_por_user_id',
@@ -33,6 +36,7 @@ class ContratoPiezaTipo extends BaseModel
     protected $casts = [
         'orden' => 'integer',
         'cantidad' => 'integer',
+        'caracteristicas_adicionales' => 'array',
         'autorizado_en' => 'datetime',
         'contrato_pieza_id' => 'integer',
         'autorizado_por_user_id' => 'integer',
@@ -56,5 +60,31 @@ class ContratoPiezaTipo extends BaseModel
     public function autorizadoPor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'autorizado_por_user_id');
+    }
+
+    /**
+     * @return list<array{nombre: string, valor: string}>
+     */
+    public function caracteristicasAdicionales(): array
+    {
+        $items = is_array($this->caracteristicas_adicionales) ? $this->caracteristicas_adicionales : [];
+        $normalizadas = [];
+
+        foreach ($items as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $nombre = trim((string) ($item['nombre'] ?? ''));
+            $valor = trim((string) ($item['valor'] ?? ''));
+            if ($nombre === '' || $valor === '') {
+                continue;
+            }
+            $normalizadas[] = [
+                'nombre' => $nombre,
+                'valor' => $valor,
+            ];
+        }
+
+        return $normalizadas;
     }
 }

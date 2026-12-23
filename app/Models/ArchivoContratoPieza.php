@@ -16,6 +16,8 @@ class ArchivoContratoPieza extends BaseModel
 
     public const ALCANCE_PLANO_CONCEPTO = 'plano_concepto';
 
+    public const ALCANCE_ANEXO_CONCEPTO = 'anexo_concepto';
+
     public const AUTORIZACION_PENDIENTE = 'pendiente';
 
     public const AUTORIZACION_AUTORIZADO = 'autorizado';

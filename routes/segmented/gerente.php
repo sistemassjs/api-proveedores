@@ -560,15 +560,21 @@ Route::prefix('proveedores')
                     ->group(function () {
                         Route::get('/empresas', [ProveedorContratoPiezaController::class, 'empresas']);
                         Route::get('/next-folio', [ProveedorContratoPiezaController::class, 'nextFolio']);
+                        Route::get('/datos-empresa', [ProveedorContratoPiezaController::class, 'datosEmpresa']);
                         Route::post('/vista-previa', [ProveedorContratoPiezaController::class, 'vistaPrevia']);
                         Route::get('/', [ProveedorContratoPiezaController::class, 'index']);
                         Route::post('/', [ProveedorContratoPiezaController::class, 'store']);
                         Route::get('/{contrato}', [ProveedorContratoPiezaController::class, 'show']);
                         Route::get('/{contrato}/historial', [ProveedorContratoPiezaController::class, 'historial']);
+                        Route::get('/{contrato}/pdf', [ProveedorContratoPiezaController::class, 'pdf']);
                         Route::get('/{contrato}/versiones/{version}', [ProveedorContratoPiezaController::class, 'version']);
+                        Route::get('/{contrato}/versiones/{version}/pdf', [ProveedorContratoPiezaController::class, 'pdfVersion']);
                         Route::put('/{contrato}', [ProveedorContratoPiezaController::class, 'update']);
                         Route::delete('/{contrato}', [ProveedorContratoPiezaController::class, 'destroy']);
                         Route::post('/{contrato}/enviar', [ProveedorContratoPiezaController::class, 'enviar']);
+                        Route::post('/{contrato}/datos-parte', [ProveedorContratoPiezaController::class, 'guardarDatosParte']);
+                        Route::post('/{contrato}/aceptar', [ProveedorContratoPiezaController::class, 'aceptar']);
+                        Route::post('/{contrato}/rechazar', [ProveedorContratoPiezaController::class, 'rechazar']);
                         Route::post('/{contrato}/archivos', [ProveedorContratoPiezaController::class, 'storeArchivo']);
                         Route::patch('/{contrato}/archivos/{archivo}', [ProveedorContratoPiezaController::class, 'updateArchivo']);
                         Route::delete('/{contrato}/archivos/{archivo}', [ProveedorContratoPiezaController::class, 'destroyArchivo']);

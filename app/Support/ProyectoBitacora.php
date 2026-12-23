@@ -42,9 +42,11 @@ class ProyectoBitacora
     public function version(ContratoPieza $contrato, string $accion, ?int $empresaId, ?int $userId): ContratoPiezaVersion
     {
         $contrato->loadMissing([
+            'proyecto:id,nombre',
             'tipos.autorizadoPor:id,name',
             'tipos.archivos.autorizadoPor:id,name',
             'archivos.autorizadoPor:id,name',
+            'empresaGenera:id,nombre_comercial,razon_social',
             'empresaCliente:id,nombre_comercial,razon_social',
         ]);
 
@@ -67,6 +69,8 @@ class ProyectoBitacora
     public function contenido(ContratoPieza $contrato): array
     {
         return [
+            'folio' => (int) $contrato->folio,
+            'folio_etiqueta' => $contrato->folioEtiqueta(),
             'nombre' => $contrato->nombre,
             'descripcion' => $contrato->descripcion,
             'plazo_estimado' => $contrato->plazo_estimado?->format('Y-m-d'),
@@ -74,7 +78,11 @@ class ProyectoBitacora
             'direccion_lat' => $contrato->direccion_lat !== null ? (float) $contrato->direccion_lat : null,
             'direccion_lng' => $contrato->direccion_lng !== null ? (float) $contrato->direccion_lng : null,
             'terminos' => $contrato->terminos,
+            'datos_partes' => $contrato->datos_partes,
             'estado' => $contrato->estado,
+            'proyecto' => $contrato->proyecto?->nombre,
+            'empresa_genera' => $contrato->empresaGenera?->nombre_comercial
+                ?: $contrato->empresaGenera?->razon_social,
             'empresa_cliente' => $contrato->empresaCliente?->nombre_comercial
                 ?: $contrato->empresaCliente?->razon_social,
             'tipos' => $contrato->tipos->map(fn (ContratoPiezaTipo $tipo) => [
@@ -83,7 +91,10 @@ class ProyectoBitacora
                 'clave_base' => $tipo->clave_base,
                 'cantidad' => (int) $tipo->cantidad,
                 'unidad_medida' => $tipo->unidad_medida,
+                'material' => $tipo->material,
                 'especificaciones_fabricacion' => $tipo->especificaciones_fabricacion,
+                'acabado' => $tipo->acabado,
+                'caracteristicas_adicionales' => $tipo->caracteristicasAdicionales(),
                 'especificaciones_control_calidad' => $tipo->especificaciones_control_calidad,
                 'estado_autorizacion' => $tipo->estado_autorizacion,
                 'autorizado_en' => $tipo->autorizado_en?->format('Y-m-d H:i:s'),
@@ -91,6 +102,11 @@ class ProyectoBitacora
                 'autorizado_por' => $tipo->autorizadoPor?->name,
                 'planos' => $tipo->archivos
                     ->where('alcance', ArchivoContratoPieza::ALCANCE_PLANO_CONCEPTO)
+                    ->values()
+                    ->map(fn (ArchivoContratoPieza $archivo) => $this->archivo($archivo))
+                    ->all(),
+                'anexos' => $tipo->archivos
+                    ->where('alcance', ArchivoContratoPieza::ALCANCE_ANEXO_CONCEPTO)
                     ->values()
                     ->map(fn (ArchivoContratoPieza $archivo) => $this->archivo($archivo))
                     ->all(),

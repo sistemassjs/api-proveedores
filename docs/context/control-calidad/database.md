@@ -1,6 +1,6 @@
 # Control de calidad — Base de datos
 
-Migración: `2026_12_12_144945_create_contratos_pieza_tables`. Especificaciones y planos del concepto: `2026_12_21_164012_add_especificaciones_y_planos_concepto_to_contratos`. Piezas terminadas: `2026_12_22_100547_create_piezas_terminadas_table`.
+Migración: `2026_12_12_144945_create_contratos_pieza_tables`. Especificaciones y planos del concepto: `2026_12_21_164012_add_especificaciones_y_planos_concepto_to_contratos`. Piezas terminadas: `2026_12_22_100547_create_piezas_terminadas_table`. Datos de las partes: `2026_12_23_102415_add_datos_partes_to_contratos_pieza_table`. Características de fabricación: `2026_12_23_125114_add_caracteristicas_fabricacion_to_contrato_pieza_tipos_table`.
 
 ## Models / tablas
 
@@ -9,12 +9,12 @@ Migración: `2026_12_12_144945_create_contratos_pieza_tables`. Especificaciones 
 | `ContratoPieza` (API recurso **contratos**; rename de clase pendiente) | `contratos_pieza` | Contrato entre dos empresas, bajo un proyecto |
 | `ContratoPiezaTipo` | `contrato_pieza_tipos` | Concepto (UI) capturado en el formulario y su autorización |
 | `PiezaContrato` | `piezas_contrato` | Legacy. El contrato ya no genera un ítem por unidad; al editar se eliminan |
-| `ArchivoContratoPieza` | `archivos_contrato_pieza` | Plano del contrato, foto o plano de un concepto |
+| `ArchivoContratoPieza` | `archivos_contrato_pieza` | Plano del contrato, foto, plano de un concepto o anexo de un concepto |
 | `PiezaTerminada` | `piezas_terminadas` | Pieza terminada registrada en producción |
 | `ContratoPiezaVersion` | `contrato_pieza_versiones` | Versión consultable del contrato |
 | `ProyectoAccion` | `proyecto_acciones` | Acción de proyecto, contrato o pieza con usuario y empresa |
 
-El historial de acciones del proyecto, el contrato y la pieza vive en `proyecto_acciones` (usuario, empresa, acción y detalle). Cada cambio relevante del contrato guarda una versión consultable en `contrato_pieza_versiones`, con el contenido de datos, conceptos, planos, términos y decisiones de ese momento. El aviso al enviar va al gerente y al supervisor de la empresa cliente. Al aceptar o rechazar, el aviso va a quien generó el contrato. Al modificar un contrato que el cliente ya ve, el aviso va a la otra empresa. El reporte de pieza terminada va del fabricante al cliente.
+El historial de acciones del proyecto, el contrato y la pieza vive en `proyecto_acciones` (usuario, empresa, acción y detalle). Cada cambio relevante del contrato guarda una versión consultable en `contrato_pieza_versiones`, con el contenido de datos, conceptos, planos, términos y decisiones de ese momento. Cuando la empresa cliente acepta el contrato, la versión queda con la acción `contrato_aceptar` y funciona como sello de acuerdo. El aviso al enviar va al gerente y al supervisor de la empresa cliente. Al aceptar o rechazar, el aviso va a quien generó el contrato. Al modificar un contrato que el cliente ya ve, el aviso va a la otra empresa. El reporte de pieza terminada va del fabricante al cliente.
 
 Contenedor: [proyectos/database.md](../proyectos/database.md).
 
@@ -33,7 +33,8 @@ Contenedor: [proyectos/database.md](../proyectos/database.md).
 | `direccion_lat` | Nullable, decimal 10,7 |
 | `direccion_lng` | Nullable, decimal 10,7 |
 | `plazo_estimado` | Fecha, nullable. Es la única fecha de entrega |
-| `terminos` | JSON nullable. Condiciones del contrato (mismo patrón de captura que presupuestos, cláusulas propias de QC) |
+| `terminos` | JSON nullable. Condiciones del contrato de fabricación, cada cláusula configurable |
+| `datos_partes` | JSON nullable. Snapshot de cada empresa (`genera`, `cliente`) cuando elige o ingresa encargado, datos fiscales o cuentas |
 | `estado` | `borrador` \| `enviado` \| `autorizado` \| `requiere_cambios` \| `completado` |
 | `creado_por_user_id` | FK `users`, nullable |
 
@@ -57,7 +58,10 @@ La cantidad contratada es la suma de `contrato_pieza_tipos.cantidad`. No se cuen
 | `clave_base` | Sin consecutivo. Ej. `mnt-190-20430` |
 | `cantidad` | Entero ≥1. Cantidad a fabricar del concepto. No se desglosa en piezas |
 | `unidad_medida` | Snapshot texto (ej. `Pieza`, `Metro`). Sin FK a catálogo |
+| `material` | Texto nullable, máx. 500. Material del concepto |
 | `especificaciones_fabricacion` | Texto nullable. Especificaciones de fabricación del concepto |
+| `acabado` | Texto nullable, máx. 500. Acabado del concepto |
+| `caracteristicas_adicionales` | JSON nullable. Lista de `{nombre, valor}` con otras características de fabricación, máx. 8 |
 | `especificaciones_control_calidad` | Texto nullable. Especificaciones de control de calidad del concepto |
 | `estado_autorizacion` | `pendiente` \| `autorizado` \| `rechazado` |
 | `autorizado_por_user_id` | Usuario de la empresa cliente |
@@ -88,8 +92,8 @@ Tabla legacy. Al editar el contrato, el servicio elimina las piezas que hubiera.
 |---------|--------|
 | `contrato_pieza_id` | Cascade |
 | `pieza_contrato_id` | Nullable. Legacy de `plano_pieza`. `nullOnDelete` |
-| `contrato_pieza_tipo_id` | Nullable. Solo si `alcance = plano_concepto`. `cascadeOnDelete` |
-| `alcance` | `plano` \| `foto` \| `plano_concepto` \| `plano_pieza` (legacy) |
+| `contrato_pieza_tipo_id` | Nullable. Solo si `alcance = plano_concepto` o `anexo_concepto`. `cascadeOnDelete` |
+| `alcance` | `plano` \| `foto` \| `plano_concepto` \| `anexo_concepto` \| `plano_pieza` (legacy) |
 | `nombre` | Nombre original |
 | `titulo` | Título visible del anexo. Si falta, se usa el nombre original |
 | `descripcion` | Texto opcional del anexo |
@@ -97,7 +101,7 @@ Tabla legacy. Al editar el contrato, el servicio elimina las piezas que hubiera.
 | `estado_autorizacion` | En `plano` y `plano_concepto`: `pendiente` \| `autorizado` \| `rechazado` |
 | `autorizado_por_user_id` / `autorizado_en` / `motivo_rechazo` | En planos autorizables |
 
-`foto` no se autoriza. Cada concepto nuevo lleva al menos un `plano_concepto`. Un contrato debe conservar al menos un plano autorizable. Los `plano` generales quedan para contratos anteriores.
+`foto` y `anexo_concepto` no se autorizan. Los planos del concepto (`plano_concepto`) son opcionales y se pueden quitar todos. Los `plano` generales quedan para contratos anteriores.
 
 La URL pública sale de `PublicStorageUrl` en el resource. El modelo no expone la ruta como URL.
 

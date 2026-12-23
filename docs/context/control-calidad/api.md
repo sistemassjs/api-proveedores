@@ -22,20 +22,27 @@ Requests: `App\Http\Requests\ControlCalidad\`.
 | Método | Ruta | Acción |
 |--------|------|--------|
 | `GET` | `/empresas` | Buscar empresa cliente (`search`, `page`, `per_page`) paginado |
+| `GET` | `/next-folio` | Siguiente folio del contrato en el proyecto |
+| `GET` | `/datos-empresa` | Vista previa de tarjetas de presentación, datos fiscales y cuentas de la empresa de la ruta. Cada cuenta incluye `banco_clave`. `tiene_constancia` indica si hay archivo de constancia fiscal |
 | `POST` | `/vista-previa` | Conceptos sin guardar (cantidad, sin desglose de piezas) |
 | `GET` | `/` | Listado **de ese proyecto** |
 | `POST` | `/` | Crear borrador (`proyecto_id` = ruta) |
 | `GET` | `/{contrato}` | Detalle |
 | `GET` | `/{contrato}/historial` | Acciones y versiones del contrato |
+| `GET` | `/{contrato}/pdf` | PDF A4 del contrato actual, con márgenes de 25 mm y el formato de documento del presupuesto |
 | `GET` | `/{contrato}/versiones/{version}` | Contenido de una versión anterior |
+| `GET` | `/{contrato}/versiones/{version}/pdf` | PDF A4 de esa versión, con márgenes de 25 mm |
 | `PUT` | `/{contrato}` | Editar (Genera o Cliente; cualquier estado visible). Conserva la versión previa. Si ya no es borrador, pasa a `requiere_cambios` y avisa a la otra empresa |
 | `DELETE` | `/{contrato}` | Borrar borrador. Se rechaza si el contrato ya tiene piezas terminadas. |
-| `POST` | `/{contrato}/enviar` | Enviar. Requiere al menos un concepto y un plano por concepto (o planos generales de un contrato anterior). Avisa a gerente y supervisor del cliente |
+| `POST` | `/{contrato}/enviar` | Enviar. Requiere al menos un concepto. Los planos y anexos de cada concepto son opcionales. Avisa a gerente y supervisor del cliente |
+| `POST` | `/{contrato}/datos-parte` | La empresa de la ruta guarda encargado, datos fiscales y cuentas. Los datos fiscales salen del perfil de la empresa y no se editan en el contrato. Puede elegir cuentas del perfil o enviar el `encargado`. Las cuentas no se capturan en el contrato. No reabre autorizaciones |
+| `POST` | `/{contrato}/aceptar` | Empresa cliente, contrato `enviado`. Autoriza conceptos y planos pendientes, guarda una versión como sello de acuerdo y avisa a quien lo generó |
+| `POST` | `/{contrato}/rechazar` | Empresa cliente, contrato `enviado`. Body `motivo`. Rechaza conceptos y planos pendientes y avisa a quien lo generó |
 | `POST` | `/{contrato}/archivos` | Plano o foto del contrato. `titulo` y `descripcion` opcionales |
-| `POST` | `/{contrato}/tipos/{tipo}/archivos` | Plano del concepto |
+| `POST` | `/{contrato}/tipos/{tipo}/archivos` | Plano o anexo del concepto. `alcance` opcional: `plano_concepto` (default) o `anexo_concepto` |
 | `POST` | `/{contrato}/piezas/{pieza}/archivos` | Legacy. Planos del ítem generado |
 | `PATCH` | `/{contrato}/archivos/{archivo}` | Actualiza `titulo` y `descripcion` del archivo |
-| `DELETE` | `/{contrato}/archivos/{archivo}` | Quitar archivo editable. No se puede quitar el último plano. |
+| `DELETE` | `/{contrato}/archivos/{archivo}` | Quitar archivo editable, incluido el último plano. |
 | `POST` | `/{contrato}/tipos/{tipo}/autorizar` | Empresa cliente. Si el contrato queda `autorizado` o `requiere_cambios`, avisa a quien lo generó |
 | `POST` | `/{contrato}/tipos/{tipo}/rechazar` | Body `motivo`. Mismo aviso al cerrar la decisión |
 | `POST` | `/{contrato}/archivos/{archivo}/autorizar` | `alcance = plano` o `plano_concepto`. Mismo aviso al cerrar la decisión |
@@ -64,11 +71,21 @@ Query: `segmento=generados|recibidos` (default `generados`), `search`, `estado`,
     "tiempo_entrega_activo": true,
     "inicio_autorizacion_activo": true,
     "planos_activo": true,
+    "especificaciones_activo": true,
     "cambios_activo": true,
     "alcance_activo": true,
+    "cantidad_activo": true,
+    "produccion_activo": true,
     "garantia_activo": false,
     "garantia_dias": null,
     "observaciones": []
+  },
+  "datos_parte": {
+    "usar_constancia": true,
+    "usar_encargado": true,
+    "usar_cuentas": true,
+    "tarjeta_id": 8,
+    "cuenta_ids": [3]
   },
   "tipos": [
     {
@@ -77,18 +94,23 @@ Query: `segmento=generados|recibidos` (default `generados`), `search`, `estado`,
       "clave_base": "mnt-190-20430",
       "cantidad": 6,
       "unidad_medida": "Pieza",
-      "especificaciones_fabricacion": "Acero A36, soldadura continua",
+      "material": "Acero A36",
+      "especificaciones_fabricacion": "Soldadura continua",
+      "acabado": "Pintura electrostática",
+      "caracteristicas_adicionales": [
+        { "nombre": "Norma", "valor": "ASTM A36" }
+      ],
       "especificaciones_control_calidad": "Verificar escuadra y recubrimiento"
     }
   ]
 }
 ```
 
-`proyecto_id` sale de la ruta (no va en el body). `uuid` opcional al crear (si falta, lo genera el API). `nombre` obligatorio y se capitaliza. `direccion`, `direccion_lat` y `direccion_lng` son la ubicación del contrato y no cambian la del proyecto. El plazo de entrega es solo `plazo_estimado`. Si los términos incluyen entrega, la cláusula usa esa fecha. `folio` lo asigna el API al crear (consecutivo por proyecto; etiqueta `CTR-001`). Preview: `GET …/contratos/next-folio`. `empresa_cliente_id` tiene que existir, ser distinta de la empresa de la ruta y preferible participante `aceptado` del proyecto. `id` opcional al editar: conserva el concepto y sus planos. `clave_base`: letras, números y guiones; no se repite entre tipos del mismo contrato. `cantidad` 1–9999, cantidad a fabricar. `unidad_medida` snapshot (códigos catálogo PPTOs, p. ej. `pza`; sin Title Case). Especificaciones opcionales, máx. 2000. `terminos` opcional (JSON del contrato; `null` si el interruptor está apagado). Los planos del concepto se suben después, con el id del concepto.
+`proyecto_id` sale de la ruta (no va en el body). `uuid` opcional al crear (si falta, lo genera el API). `nombre` obligatorio y se capitaliza. `direccion`, `direccion_lat` y `direccion_lng` son la ubicación del contrato y no cambian la del proyecto. El plazo de entrega es solo `plazo_estimado`. Si los términos incluyen entrega, la cláusula usa esa fecha. `folio` lo asigna el API al crear (consecutivo por proyecto; etiqueta `CTR-001`). Preview: `GET …/contratos/next-folio`. `empresa_cliente_id` tiene que existir, ser distinta de la empresa de la ruta y preferible participante `aceptado` del proyecto. `id` opcional al editar: conserva el concepto y sus planos. `clave_base`: letras, números y guiones; no se repite entre tipos del mismo contrato. `cantidad` 1–9999, cantidad a fabricar. `unidad_medida` snapshot (códigos catálogo PPTOs, p. ej. `pza`; sin Title Case). Características de fabricación opcionales: `material` y `acabado` máx. 500, `especificaciones_fabricacion` máx. 2000, y hasta 8 `caracteristicas_adicionales` con `nombre` máx. 80 y `valor` máx. 500. Cada adicional necesita nombre y valor. `especificaciones_control_calidad` opcional, máx. 2000. `terminos` opcional (JSON del contrato de fabricación; `null` si el interruptor está apagado). Cada cláusula se guarda con su propio indicador. `datos_parte` es opcional y solo aplica a la empresa de la ruta. Si envía `tarjeta_id` o `cuenta_ids`, el API arma el snapshot solo con registros de esa empresa. Si falta el dato, puede enviar `encargado`, `fiscal` o `cuentas` ingresados; una cuenta con id se ignora en ese listado. Si no usa una sección, esa parte queda en no. Los planos del concepto se suben después, con el id del concepto.
 
 ## Archivos
 
-`multipart`. Plano o foto del contrato: campo `archivo` y `alcance` (`plano` o `foto`). Puede enviar `titulo` y `descripcion`. Plano del concepto: `archivo`, y también `titulo` y `descripcion`, en `…/tipos/{tipo}/archivos`.
+`multipart`. Plano o foto del contrato: campo `archivo` y `alcance` (`plano` o `foto`). Puede enviar `titulo` y `descripcion`. Archivo del concepto: `archivo`, `titulo` y `descripcion` en `…/tipos/{tipo}/archivos`. `alcance` puede ser `plano_concepto` o `anexo_concepto`; si falta, se guarda como plano. El anexo no se autoriza.
 
 PDF, JPG, PNG o WEBP. Máximo 10 MB.
 
@@ -96,7 +118,7 @@ PDF, JPG, PNG o WEBP. Máximo 10 MB.
 
 Listado: `proyecto_id` / proyecto breve, empresas, plazo, estado, conteos y avance. Terminadas = piezas registradas en producción.
 
-Detalle: `uuid`, `descripcion`, `direccion`, `direccion_lat`, `direccion_lng`, tipos con autorización, cantidad, unidad, especificaciones y planos del concepto, más planos generales y fotos con URL. La ubicación del detalle es la del contrato. `proyecto_ref` incluye `fecha_inicio` y la ubicación del proyecto, que permanece aparte. Cada empresa del acuerdo (`empresa_genera`, `empresa_cliente`) incluye nombre, razón social, logo de la empresa, RFC, correo, teléfono, dirección y datos del representante.
+Detalle: `uuid`, `descripcion`, `direccion`, `direccion_lat`, `direccion_lng`, tipos con autorización, cantidad, unidad, material, especificaciones, acabado, características adicionales, control de calidad, planos del concepto y anexos del concepto, más planos generales y fotos con URL. La ubicación del detalle es la del contrato. `proyecto_ref` incluye `fecha_inicio` y la ubicación del proyecto, que permanece aparte. Cada empresa del acuerdo (`empresa_genera`, `empresa_cliente`) incluye nombre, razón social, logo de la empresa, correo, teléfono y dirección. El RFC de la otra empresa solo se muestra si esa empresa lo incluyó. `datos_partes` muestra el snapshot de cada empresa que incluyó encargado, datos fiscales o cuentas; la empresa de la ruta también ve su propia decisión aunque haya dicho que no. `datos_empresa_propia` indica si esa empresa todavía debe completar sus datos, con la vista previa de sus tarjetas de presentación, sus datos fiscales y sus cuentas, y con la decisión ya guardada.
 
 La vista previa devuelve los conceptos con su cantidad, sin expandir piezas.
 

@@ -55,8 +55,29 @@ class GuardarContratoPiezaRequest extends FormRequest
                     $tipo['clave_base'] = trim((string) $tipo['clave_base']);
                 }
                 // unidad_medida: catálogo PPTOs (pza, m2…); no Title Case
+                if (array_key_exists('material', $tipo)) {
+                    $tipo['material'] = $this->textoLibre($tipo['material']);
+                }
                 if (array_key_exists('especificaciones_fabricacion', $tipo)) {
                     $tipo['especificaciones_fabricacion'] = $this->textoLibre($tipo['especificaciones_fabricacion']);
+                }
+                if (array_key_exists('acabado', $tipo)) {
+                    $tipo['acabado'] = $this->textoLibre($tipo['acabado']);
+                }
+                if (array_key_exists('caracteristicas_adicionales', $tipo) && is_array($tipo['caracteristicas_adicionales'])) {
+                    $tipo['caracteristicas_adicionales'] = array_map(function ($item) {
+                        if (! is_array($item)) {
+                            return $item;
+                        }
+                        if (array_key_exists('nombre', $item)) {
+                            $item['nombre'] = $this->textoLibre($item['nombre']);
+                        }
+                        if (array_key_exists('valor', $item)) {
+                            $item['valor'] = $this->textoLibre($item['valor']);
+                        }
+
+                        return $item;
+                    }, $tipo['caracteristicas_adicionales']);
                 }
                 if (array_key_exists('especificaciones_control_calidad', $tipo)) {
                     $tipo['especificaciones_control_calidad'] = $this->textoLibre($tipo['especificaciones_control_calidad']);
@@ -118,19 +139,50 @@ class GuardarContratoPiezaRequest extends FormRequest
             'terminos.tiempo_entrega_activo' => ['nullable', 'boolean'],
             'terminos.inicio_autorizacion_activo' => ['nullable', 'boolean'],
             'terminos.planos_activo' => ['nullable', 'boolean'],
+            'terminos.especificaciones_activo' => ['nullable', 'boolean'],
             'terminos.cambios_activo' => ['nullable', 'boolean'],
             'terminos.alcance_activo' => ['nullable', 'boolean'],
+            'terminos.cantidad_activo' => ['nullable', 'boolean'],
+            'terminos.produccion_activo' => ['nullable', 'boolean'],
             'terminos.garantia_activo' => ['nullable', 'boolean'],
             'terminos.garantia_dias' => ['nullable', 'integer', 'min:1', 'max:3650'],
             'terminos.observaciones' => ['nullable', 'array', 'max:4'],
             'terminos.observaciones.*' => ['nullable', 'string', 'max:500'],
+            'datos_parte' => ['nullable', 'array'],
+            'datos_parte.usar_constancia' => ['nullable', 'boolean'],
+            'datos_parte.usar_encargado' => ['nullable', 'boolean'],
+            'datos_parte.usar_cuentas' => ['nullable', 'boolean'],
+            'datos_parte.tarjeta_id' => ['nullable', 'integer'],
+            'datos_parte.cuenta_ids' => ['nullable', 'array'],
+            'datos_parte.cuenta_ids.*' => ['integer'],
+            'datos_parte.encargado' => ['nullable', 'array'],
+            'datos_parte.encargado.nombre' => ['nullable', 'string', 'max:150'],
+            'datos_parte.encargado.cargo' => ['nullable', 'string', 'max:120'],
+            'datos_parte.encargado.telefono' => ['nullable', 'string', 'max:40'],
+            'datos_parte.encargado.correo' => ['nullable', 'string', 'max:150'],
+            'datos_parte.fiscal' => ['nullable', 'array'],
+            'datos_parte.fiscal.rfc' => ['nullable', 'string', 'max:13'],
+            'datos_parte.fiscal.razon_social' => ['nullable', 'string', 'max:200'],
+            'datos_parte.fiscal.regimen' => ['nullable', 'string', 'max:160'],
+            'datos_parte.fiscal.direccion' => ['nullable', 'string', 'max:300'],
+            'datos_parte.cuentas' => ['nullable', 'array', 'max:4'],
+            'datos_parte.cuentas.*.banco' => ['nullable', 'string', 'max:120'],
+            'datos_parte.cuentas.*.titular' => ['nullable', 'string', 'max:160'],
+            'datos_parte.cuentas.*.clabe' => ['nullable', 'string', 'max:18'],
+            'datos_parte.cuentas.*.cuenta' => ['nullable', 'string', 'max:30'],
+            'datos_parte.cuentas.*.alias' => ['nullable', 'string', 'max:80'],
             'tipos' => ['required', 'array', 'min:1'],
             'tipos.*.id' => ['nullable', 'integer'],
             'tipos.*.nombre' => ['required', 'string', 'max:160'],
             'tipos.*.clave_base' => ['required', 'string', 'max:80', 'regex:/^[A-Za-z0-9][A-Za-z0-9\-]*$/'],
             'tipos.*.cantidad' => ['required', 'integer', 'min:1', 'max:9999'],
             'tipos.*.unidad_medida' => ['required', 'string', 'max:40'],
+            'tipos.*.material' => ['nullable', 'string', 'max:500'],
             'tipos.*.especificaciones_fabricacion' => ['nullable', 'string', 'max:2000'],
+            'tipos.*.acabado' => ['nullable', 'string', 'max:500'],
+            'tipos.*.caracteristicas_adicionales' => ['nullable', 'array', 'max:8'],
+            'tipos.*.caracteristicas_adicionales.*.nombre' => ['nullable', 'string', 'max:80'],
+            'tipos.*.caracteristicas_adicionales.*.valor' => ['nullable', 'string', 'max:500'],
             'tipos.*.especificaciones_control_calidad' => ['nullable', 'string', 'max:2000'],
         ];
     }
@@ -152,6 +204,23 @@ class GuardarContratoPiezaRequest extends FormRequest
                     );
                 }
                 $claves[$clave] = true;
+
+                $adicionales = is_array($tipo['caracteristicas_adicionales'] ?? null)
+                    ? $tipo['caracteristicas_adicionales']
+                    : [];
+                foreach ($adicionales as $extraIndice => $extra) {
+                    if (! is_array($extra)) {
+                        continue;
+                    }
+                    $nombre = trim((string) ($extra['nombre'] ?? ''));
+                    $valor = trim((string) ($extra['valor'] ?? ''));
+                    if (($nombre === '') !== ($valor === '')) {
+                        $validator->errors()->add(
+                            'tipos.'.$indice.'.caracteristicas_adicionales.'.$extraIndice,
+                            'Cada característica adicional necesita nombre y valor.'
+                        );
+                    }
+                }
             }
 
             $clienteId = (int) $this->input('empresa_cliente_id');

@@ -4,13 +4,14 @@
 
 1. Desde un **proyecto** (participación `aceptado`), la empresa activa elige otra empresa cliente.
 2. Indica plazo opcional y uno o más conceptos (API: `tipos`; el proyecto ya viene de la ruta).
-3. Cada concepto trae nombre, clave, cantidad a fabricar, unidad, planos y especificaciones de fabricación y de control de calidad.
-4. Cada concepto lleva al menos un plano. Opcional: fotos de referencia y términos y condiciones.
-5. El contrato queda en `borrador` con `proyecto_id` obligatorio. No se generan piezas ni series por unidad.
+3. Cada concepto trae nombre, clave, cantidad a fabricar y unidad. Material queda visible. Desde especificaciones, el resto va en **Avanzado**: especificaciones, acabado, otras características, control de calidad, planos y anexos. Nada de eso es obligatorio.
+4. Opcional: fotos de referencia y términos y condiciones. Las cláusulas de este contrato de fabricación se configuran en un modal y cada una se puede marcar o quitar. Entrega pide la fecha del plazo y garantía pide los días.
+5. En la ficha de su propia empresa, **Editar** abre un modal con los datos de esa empresa. El modal es de edición: el encabezado muestra el logo y el nombre de la empresa, y las pestañas de carpeta quedan bajo el encabezado, en este orden: **Representante**, **Datos fiscales** y **Cuentas bancarias**. Representante va primero. Los datos fiscales se ven sin poder editarlos y, si hay constancia fiscal, se puede descargar. Las cuentas del perfil se eligen en tarjetas con el logo original del banco y los datos de la cuenta. Si el perfil no tiene cuentas, el modal lo indica. Si al guardar faltan datos, el aviso queda dentro del modal, bajo el control correspondiente, con borde rojo y un brinco. Solo ve y captura los datos de la empresa de la ruta. La otra empresa ve el snapshot cuando la dueña lo incluyó.
+6. El contrato queda en `borrador` con `proyecto_id` obligatorio. No se generan piezas ni series por unidad.
 
 ## Editar y borrar
 
-Genera o Cliente pueden editar el contrato en cualquier estado en que lo vean. Antes de cambiar un contrato que todavía no tiene versiones, se guarda el estado previo. Después de cada alta, edición, envío, archivo o decisión se guarda una versión nueva. Editar actualiza los conceptos y conserva los planos de los conceptos que siguen en el contrato. Si el contrato ya no es borrador, el cambio lo pasa a `requiere_cambios` y las autorizaciones vigentes vuelven a pendiente; la versión anterior, con esas autorizaciones, sigue consultable. Si se quita un concepto, se quitan sus planos. Los planos generales anteriores y las fotos del contrato se conservan. Cada acción queda en el historial con el usuario y la empresa.
+Genera o Cliente pueden editar el contrato en cualquier estado en que lo vean. Antes de cambiar un contrato que todavía no tiene versiones, se guarda el estado previo. Después de cada alta, edición, envío, archivo o decisión se guarda una versión nueva. Editar actualiza los conceptos y conserva los planos y anexos de los conceptos que siguen en el contrato. Si el contrato ya no es borrador, el cambio lo pasa a `requiere_cambios` y las autorizaciones vigentes vuelven a pendiente; la versión anterior, con esas autorizaciones, sigue consultable. Si se quita un concepto, se quitan sus planos y anexos. Los planos generales anteriores y las fotos del contrato se conservan. Cada acción queda en el historial con el usuario y la empresa.
 
 Si el contrato ya no está en `borrador`, al guardar cambios, cargar, quitar o actualizar un archivo se avisa a gerente y supervisor de la otra empresa, salvo quien editó. El aviso abre `/pages/proveedor/proyectos/{proyectoId}?contratoId={contratoId}`. Un borrador no avisa al cliente, porque todavía no lo ve.
 
@@ -18,9 +19,7 @@ Solo se borra en `borrador`, y solo si el contrato no tiene piezas terminadas re
 
 ## Enviar
 
-Hace falta al menos un concepto. Cada concepto necesita al menos un plano. Un contrato anterior que todavía tiene planos generales puede enviarse con esos planos.
-
-No se puede quitar el último plano del contrato.
+Hace falta al menos un concepto. Los planos y los anexos de cada concepto son opcionales, y se puede quitar cualquier plano.
 
 Al enviar:
 
@@ -32,13 +31,13 @@ La empresa cliente no ve borradores.
 
 ## Autorizar
 
-Con el contrato en `enviado`, la empresa cliente autoriza o rechaza cada plano y cada concepto. El rechazo lleva motivo.
+Con el contrato en `enviado`, la empresa cliente puede aceptar o rechazar el contrato completo. Aceptar autoriza los conceptos y planos que siguen pendientes y guarda una versión con la acción `contrato_aceptar`. Esa versión es el sello de acuerdo: deja constancia de quién aceptó, de qué empresa y en qué momento. Si el cliente cierra la revisión autorizando el último concepto o plano pendiente, también se guarda ese sello. Rechazar pide una nota y rechaza esos pendientes. También puede autorizar o rechazar cada plano y cada concepto. El rechazo lleva motivo. El detalle y cada versión se pueden descargar en PDF A4, con márgenes de 25 mm y el mismo formato de documento que el presupuesto: encabezado con logo y folio, fichas de las empresas, tabla de conceptos, encargado, datos fiscales o cuentas que cada empresa decidió incluir, términos y pie. El PDF de un sello imprime esa constancia. Si la empresa cliente todavía no completó el encargado, los datos fiscales o las cuentas, el detalle se lo pide en la ficha de su empresa antes de aceptar. Esa respuesta no reabre las autorizaciones.
 
 - Si algo queda rechazado, el contrato pasa a `requiere_cambios`.
 - Si todos los conceptos quedan autorizados y no hay planos pendientes o rechazados, pasa a `autorizado`.
 - Si todavía hay pendientes y no hay rechazos, sigue en `enviado`.
 
-Las fotos no entran en esa decisión. Los planos del concepto sí.
+Las fotos y los anexos del concepto no entran en esa decisión. Los planos del concepto sí.
 
 Cuando la decisión cierra el contrato en `autorizado` o en `requiere_cambios`, se avisa a gerente y supervisor de la empresa que lo generó. Mientras queden pendientes y no haya rechazos, el contrato sigue en `enviado` y no se envía ese aviso. El enlace abre el detalle del contrato.
 

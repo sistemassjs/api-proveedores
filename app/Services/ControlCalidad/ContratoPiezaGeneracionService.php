@@ -12,7 +12,7 @@ class ContratoPiezaGeneracionService
     /**
      * El contrato guarda la cantidad del concepto. No genera una pieza por unidad.
      *
-     * @param  list<array{id?: int|null, nombre: string, clave_base: string, cantidad: int, unidad_medida: string, especificaciones_fabricacion?: string|null, especificaciones_control_calidad?: string|null}>  $tipos
+     * @param  list<array{id?: int|null, nombre: string, clave_base: string, cantidad: int, unidad_medida: string, material?: string|null, especificaciones_fabricacion?: string|null, acabado?: string|null, caracteristicas_adicionales?: list<array{nombre?: string, valor?: string}>|null, especificaciones_control_calidad?: string|null}>  $tipos
      */
     public function sincronizarTipos(ContratoPieza $contrato, array $tipos): void
     {
@@ -28,7 +28,10 @@ class ContratoPiezaGeneracionService
                 'clave_base' => trim((string) $tipo['clave_base']),
                 'cantidad' => (int) $tipo['cantidad'],
                 'unidad_medida' => $this->unidad($tipo['unidad_medida'] ?? null),
+                'material' => $this->texto($tipo['material'] ?? null),
                 'especificaciones_fabricacion' => $this->texto($tipo['especificaciones_fabricacion'] ?? null),
+                'acabado' => $this->texto($tipo['acabado'] ?? null),
+                'caracteristicas_adicionales' => $this->caracteristicas($tipo['caracteristicas_adicionales'] ?? null),
                 'especificaciones_control_calidad' => $this->texto($tipo['especificaciones_control_calidad'] ?? null),
                 'estado_autorizacion' => ContratoPiezaTipo::AUTORIZACION_PENDIENTE,
                 'autorizado_por_user_id' => null,
@@ -190,6 +193,34 @@ class ContratoPiezaGeneracionService
         $texto = trim((string) $valor);
 
         return $texto !== '' ? $texto : null;
+    }
+
+    /**
+     * @return list<array{nombre: string, valor: string}>|null
+     */
+    private function caracteristicas(mixed $valor): ?array
+    {
+        if (! is_array($valor)) {
+            return null;
+        }
+
+        $items = [];
+        foreach ($valor as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $nombre = trim((string) ($item['nombre'] ?? ''));
+            $valorItem = trim((string) ($item['valor'] ?? ''));
+            if ($nombre === '' || $valorItem === '') {
+                continue;
+            }
+            $items[] = [
+                'nombre' => $nombre,
+                'valor' => $valorItem,
+            ];
+        }
+
+        return $items === [] ? null : $items;
     }
 
     private function borrarDelDisco(?string $ruta): void

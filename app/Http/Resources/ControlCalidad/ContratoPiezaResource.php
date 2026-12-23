@@ -55,9 +55,11 @@ class ContratoPiezaResource extends JsonResource
             'direccion_lng' => $this->direccion_lng !== null ? (float) $this->direccion_lng : null,
             'plazo_estimado' => $this->plazo_estimado?->format('Y-m-d'),
             'terminos' => $this->terminos,
+            'datos_partes' => $this->datosPartesVisibles($request),
+            'datos_empresa_propia' => $this->datosEmpresaPropia($request),
             'estado' => $this->estado,
-            'empresa_genera' => $this->whenLoaded('empresaGenera', fn () => $this->empresaResumen($this->empresaGenera)),
-            'empresa_cliente' => $this->whenLoaded('empresaCliente', fn () => $this->empresaResumen($this->empresaCliente)),
+            'empresa_genera' => $this->whenLoaded('empresaGenera', fn () => $this->empresaResumen($this->empresaGenera, $request)),
+            'empresa_cliente' => $this->whenLoaded('empresaCliente', fn () => $this->empresaResumen($this->empresaCliente, $request)),
             'tipos_count' => $this->when(isset($this->tipos_count), (int) ($this->tipos_count ?? 0)),
             'cantidad_fabricar' => $this->when(
                 isset($this->cantidad_fabricar) || $this->relationLoaded('tipos'),
@@ -83,6 +85,39 @@ class ContratoPiezaResource extends JsonResource
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    private function datosPartesVisibles(Request $request): array
+    {
+        $proveedor = $request->route('proveedor');
+        $viewer = $proveedor instanceof \App\Models\Proveedor ? $proveedor : null;
+
+        return app(\App\Support\ContratoPiezaDatosParte::class)->visibles(
+            is_array($this->datos_partes) ? $this->datos_partes : [],
+            $this->resource,
+            $viewer
+        );
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function datosEmpresaPropia(Request $request): ?array
+    {
+        $proveedor = $request->route('proveedor');
+        if (! $proveedor instanceof \App\Models\Proveedor) {
+            return null;
+        }
+
+        $soporte = app(\App\Support\ContratoPiezaDatosParte::class);
+        if (! $soporte->clave($this->resource, $proveedor)) {
+            return null;
+        }
+
+        return $soporte->propia($this->resource, $proveedor);
+    }
+
+    /**
      * @return array{
      *   id: int,
      *   nombre_comercial: ?string,
@@ -98,19 +133,26 @@ class ContratoPiezaResource extends JsonResource
      *   contacto_correo: ?string
      * }
      */
-    private function empresaResumen(mixed $empresa): array
+    private function empresaResumen(mixed $empresa, Request $request): array
     {
         $telefono = trim(implode(' ', array_filter([
             $empresa->telefono_codigo_pais ?? null,
             $empresa->telefono ?? null,
         ])));
+        $viewer = $request->route('proveedor');
+        $propia = $viewer instanceof \App\Models\Proveedor && (int) $viewer->id === (int) $empresa->id;
+        $partes = is_array($this->datos_partes) ? $this->datos_partes : [];
+        $clave = (int) $this->empresa_genera_id === (int) $empresa->id
+            ? 'genera'
+            : ((int) $this->empresa_cliente_id === (int) $empresa->id ? 'cliente' : null);
+        $fiscalIncluido = $clave && ! empty($partes[$clave]['usar_constancia']);
 
         return [
             'id' => (int) $empresa->id,
             'nombre_comercial' => $empresa->nombre_comercial,
             'razon_social' => $empresa->razon_social,
             'logo' => PublicStorageUrl::companyLogo($empresa->logo),
-            'rfc' => $empresa->rfc,
+            'rfc' => ($propia || $fiscalIncluido) ? $empresa->rfc : null,
             'email' => $empresa->email,
             'telefono' => $telefono !== '' ? $telefono : null,
             'direccion_empresa' => $empresa->direccion_empresa,

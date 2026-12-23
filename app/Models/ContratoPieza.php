@@ -40,6 +40,7 @@ class ContratoPieza extends BaseModel
         'direccion_lng',
         'plazo_estimado',
         'terminos',
+        'datos_partes',
         'estado',
         'creado_por_user_id',
     ];
@@ -49,6 +50,7 @@ class ContratoPieza extends BaseModel
         'direccion_lat' => 'float',
         'direccion_lng' => 'float',
         'terminos' => 'array',
+        'datos_partes' => 'array',
         'folio' => 'integer',
         'proyecto_id' => 'integer',
         'empresa_genera_id' => 'integer',
