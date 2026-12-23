@@ -17,7 +17,7 @@ class StoreArchivoTipoContratoRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'archivo' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:10240'],
+            'archivo' => ['required', 'file', 'max:10240'],
         ];
     }
 
@@ -28,7 +28,7 @@ class StoreArchivoTipoContratoRequest extends FormRequest
     {
         return [
             'archivo.required' => 'Selecciona un archivo.',
-            'archivo.mimes' => 'El archivo debe ser PDF, JPG, PNG o WEBP.',
+            'archivo.file' => 'El archivo no es válido.',
             'archivo.max' => 'El archivo no puede superar 10 MB.',
         ];
     }
