@@ -73,7 +73,7 @@ class EmpresaActivaService
                 'nombre_comercial' => $proveedor->nombre_comercial,
                 'alias' => $proveedor->alias,
                 'rfc' => $proveedor->rfc,
-                'logo' => PublicStorageUrl::make($proveedor->logo),
+                'logo' => PublicStorageUrl::companyLogo($proveedor->logo),
                 'tipo_relacion' => $row->tipo_relacion,
                 'estado' => $row->estado,
                 'rol' => $row->role ? [

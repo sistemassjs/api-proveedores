@@ -12,16 +12,18 @@ Respuesta `ApiResponse`: `status`, `code`, `message`, `data`, `errors`.
 
 | Método | Ruta | Acción |
 |--------|------|--------|
-| `GET` | `/` | Listado (creados o donde participa) |
+| `GET` | `/` | Listado (creados o donde participa). Sin `estado`, solo `activo` |
 | `GET` | `/next-folio` | Preview del siguiente folio `PRY-###` de la empresa |
 | `POST` | `/` | Crear (+ participante creador `aceptado`; folio auto si no viene) |
 | `GET` | `/{proyecto}` | Detalle + empresas (logo de la empresa y datos de contacto) + conteos |
 | `PUT` | `/{proyecto}` | Editar configuración general |
-| `DELETE` | `/{proyecto}` | Eliminar (reglas: ver workflows) |
+| `DELETE` | `/{proyecto}` | Dar de baja: solo la creadora; pasa a `cerrado` y deja de listarse |
 | `GET` | `/{proyecto}/empresas-para-invitar` | Buscar empresas candidatas (`search`, `per_page`) |
 | `POST` | `/{proyecto}/invitar` | Body `proveedor_id` → `pendiente` + push y aviso a gerente/supervisor de la invitada |
 | `POST` | `/{proyecto}/cancelar-invitacion` | Body `proveedor_id` → elimina participación `pendiente` |
-| `POST` | `/{proyecto}/contestar` | Body `aceptar` bool → `aceptado` / `rechazado` |
+| `POST` | `/{proyecto}/reenviar-invitacion` | Body `proveedor_id` → reenvía el aviso de una invitación `pendiente` |
+| `POST` | `/{proyecto}/quitar-empresa` | Body `proveedor_id` → quita participación `aceptado` o `rechazado`. No aplica a la creadora |
+| `POST` | `/{proyecto}/contestar` | Body `aceptar` bool → `aceptado` / `rechazado`. Avisa a gerente y supervisor de las empresas que ya participan, salvo la que contestó |
 
 `{proveedor}` = empresa con la que opera el usuario. Invitar y contestar usan esa identidad.
 
@@ -80,3 +82,7 @@ Cancelar invitación (misma forma que invitar):
 ```
 
 Solo si está `pendiente`. Borra el vínculo; se puede volver a invitar.
+
+Reenviar y quitar empresa usan el mismo cuerpo `{ "proveedor_id": 20 }`.
+
+El detalle incluye `contratos_abiertos_count` y, en cada empresa, `contratos_abiertos`. Un contrato abierto es el que no está `completado`.

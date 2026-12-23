@@ -85,6 +85,16 @@ class Proyecto extends BaseModel
         return $this->hasMany(ContratoPieza::class, 'proyecto_id');
     }
 
+    public function contratosAbiertos(): HasMany
+    {
+        return $this->contratosPieza()->where('estado', '!=', ContratoPieza::ESTADO_COMPLETADO);
+    }
+
+    public function estaDadoDeBaja(): bool
+    {
+        return $this->estado === self::ESTADO_CERRADO;
+    }
+
     public function piezasTerminadas(): HasMany
     {
         return $this->hasMany(PiezaTerminada::class, 'proyecto_id');

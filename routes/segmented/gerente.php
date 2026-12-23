@@ -547,6 +547,8 @@ Route::prefix('proveedores')
                 Route::get('/{proyecto}/empresas-para-invitar', [ProveedorProyectoController::class, 'empresasParaInvitar']);
                 Route::post('/{proyecto}/invitar', [ProveedorProyectoController::class, 'invitar']);
                 Route::post('/{proyecto}/cancelar-invitacion', [ProveedorProyectoController::class, 'cancelarInvitacion']);
+                Route::post('/{proyecto}/reenviar-invitacion', [ProveedorProyectoController::class, 'reenviarInvitacion']);
+                Route::post('/{proyecto}/quitar-empresa', [ProveedorProyectoController::class, 'quitarEmpresa']);
                 Route::post('/{proyecto}/contestar', [ProveedorProyectoController::class, 'contestar']);
 
                 /**
@@ -565,6 +567,7 @@ Route::prefix('proveedores')
                         Route::delete('/{contrato}', [ProveedorContratoPiezaController::class, 'destroy']);
                         Route::post('/{contrato}/enviar', [ProveedorContratoPiezaController::class, 'enviar']);
                         Route::post('/{contrato}/archivos', [ProveedorContratoPiezaController::class, 'storeArchivo']);
+                        Route::patch('/{contrato}/archivos/{archivo}', [ProveedorContratoPiezaController::class, 'updateArchivo']);
                         Route::delete('/{contrato}/archivos/{archivo}', [ProveedorContratoPiezaController::class, 'destroyArchivo']);
                         Route::post('/{contrato}/archivos/{archivo}/autorizar', [ProveedorContratoPiezaController::class, 'autorizarArchivo']);
                         Route::post('/{contrato}/archivos/{archivo}/rechazar', [ProveedorContratoPiezaController::class, 'rechazarArchivo']);

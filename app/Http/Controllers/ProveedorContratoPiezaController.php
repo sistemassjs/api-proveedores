@@ -8,6 +8,7 @@ use App\Http\Requests\ControlCalidad\RechazarContratoPiezaRequest;
 use App\Http\Requests\ControlCalidad\StoreArchivoContratoPiezaRequest;
 use App\Http\Requests\ControlCalidad\StoreArchivoPiezaContratoRequest;
 use App\Http\Requests\ControlCalidad\StoreArchivoTipoContratoRequest;
+use App\Http\Requests\ControlCalidad\UpdateArchivoContratoPiezaRequest;
 use App\Http\Requests\ControlCalidad\VistaPreviaContratoPiezaRequest;
 use App\Http\Resources\ControlCalidad\ContratoPiezaResource;
 use App\Models\ArchivoContratoPieza;
@@ -16,16 +17,14 @@ use App\Models\ContratoPiezaTipo;
 use App\Models\PiezaContrato;
 use App\Models\Proyecto;
 use App\Models\Proveedor;
-use App\Models\Role;
-use App\Models\User;
-use App\Models\UserProveedor;
 use App\Notifications\ControlCalidad\ContratoPiezaEnviadoNotification;
+use App\Notifications\ControlCalidad\ContratoPiezaModificadoNotification;
+use App\Notifications\ControlCalidad\ContratoPiezaRespuestaNotification;
 use App\Services\ControlCalidad\ContratoPiezaGeneracionService;
+use App\Support\ProyectoAviso;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
 class ProveedorContratoPiezaController extends Controller
@@ -265,6 +264,9 @@ class ProveedorContratoPiezaController extends Controller
             $this->generacion->sincronizarTipos($contrato, $datos['tipos']);
         });
 
+        $contrato = $contrato->fresh(['proyecto', 'empresaGenera', 'empresaCliente']);
+        $this->avisarModificacion($contrato, $proveedor, $request->user()?->id);
+
         return $this->success(
             new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
             'Contrato actualizado.'
@@ -356,14 +358,25 @@ class ProveedorContratoPiezaController extends Controller
         $archivo = $request->file('archivo');
         $ruta = $archivo->store('control-calidad/contratos/'.$contrato->id, 'public');
 
+        $titulo = trim((string) $request->validated('titulo'));
+        $descripcion = trim((string) $request->validated('descripcion'));
+
         $contrato->archivos()->create([
             'alcance' => $alcance,
             'nombre' => $archivo->getClientOriginalName(),
+            'titulo' => $titulo !== '' ? $titulo : $archivo->getClientOriginalName(),
+            'descripcion' => $descripcion !== '' ? $descripcion : null,
             'ruta' => $ruta,
             'estado_autorizacion' => $alcance === ArchivoContratoPieza::ALCANCE_PLANO
                 ? ArchivoContratoPieza::AUTORIZACION_PENDIENTE
                 : null,
         ]);
+
+        $this->avisarModificacion(
+            $contrato->fresh(['proyecto', 'empresaGenera', 'empresaCliente']),
+            $proveedor,
+            $request->user()?->id
+        );
 
         return $this->success(
             new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
@@ -446,6 +459,12 @@ class ProveedorContratoPiezaController extends Controller
             'estado_autorizacion' => ArchivoContratoPieza::AUTORIZACION_PENDIENTE,
         ]);
 
+        $this->avisarModificacion(
+            $contrato->fresh(['proyecto', 'empresaGenera', 'empresaCliente']),
+            $proveedor,
+            $request->user()?->id
+        );
+
         return $this->success(
             new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
             'Plano del concepto cargado.',
@@ -492,9 +511,58 @@ class ProveedorContratoPiezaController extends Controller
         Storage::disk('public')->delete($archivo->ruta);
         $archivo->delete();
 
+        $this->avisarModificacion(
+            $contrato->fresh(['proyecto', 'empresaGenera', 'empresaCliente']),
+            $proveedor,
+            $request->user()?->id
+        );
+
         return $this->success(
             new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
             'Archivo eliminado.'
+        );
+    }
+
+    public function updateArchivo(
+        UpdateArchivoContratoPiezaRequest $request,
+        Proveedor $proveedor,
+        Proyecto $proyecto,
+        ContratoPieza $contrato,
+        ArchivoContratoPieza $archivo
+    ): JsonResponse {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->visiblePara($proveedor, $contrato)) {
+            return $respuesta;
+        }
+
+        if ((int) $archivo->contrato_pieza_id !== (int) $contrato->id) {
+            return $this->error('El archivo no pertenece a este contrato.', null, 404);
+        }
+
+        if (! $contrato->puedeEditar()) {
+            return $this->error('El contrato ya no admite editar archivos.', null, 422);
+        }
+
+        $titulo = trim((string) $request->validated('titulo'));
+        $descripcion = trim((string) $request->validated('descripcion'));
+
+        $archivo->update([
+            'titulo' => $titulo !== '' ? $titulo : $archivo->nombre,
+            'descripcion' => $descripcion !== '' ? $descripcion : null,
+        ]);
+
+        $this->avisarModificacion(
+            $contrato->fresh(['proyecto', 'empresaGenera', 'empresaCliente']),
+            $proveedor,
+            $request->user()?->id
+        );
+
+        return $this->success(
+            new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
+            'Archivo actualizado.'
         );
     }
 
@@ -585,7 +653,7 @@ class ProveedorContratoPiezaController extends Controller
             'motivo_rechazo' => $autoriza ? null : $motivo,
         ]);
 
-        $this->generacion->recalcularEstado($contrato);
+        $this->avisarSiContratoRespondido($contrato, $request->user()?->id);
 
         return $this->success(
             new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
@@ -630,7 +698,7 @@ class ProveedorContratoPiezaController extends Controller
             'motivo_rechazo' => $autoriza ? null : $motivo,
         ]);
 
-        $this->generacion->recalcularEstado($contrato);
+        $this->avisarSiContratoRespondido($contrato, $request->user()?->id);
 
         return $this->success(
             new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
@@ -661,8 +729,13 @@ class ProveedorContratoPiezaController extends Controller
 
     private function requerirProyectoRuta(Request $request): ?JsonResponse
     {
-        if (! $this->proyectoDeRuta($request)) {
+        $proyecto = $this->proyectoDeRuta($request);
+        if (! $proyecto) {
             return $this->error('El contrato debe operarse dentro de un proyecto.', null, 404);
+        }
+
+        if ($proyecto->estaDadoDeBaja()) {
+            return $this->error('Proyecto no encontrado.', null, 404);
         }
 
         return null;
@@ -731,6 +804,10 @@ class ProveedorContratoPiezaController extends Controller
         $proyecto = $this->proyectoDeRuta(request());
         if (! $proyecto || (int) $contrato->proyecto_id !== (int) $proyecto->id) {
             return $this->error('Contrato no encontrado.', null, 404);
+        }
+
+        if ($proyecto->estaDadoDeBaja()) {
+            return $this->error('Proyecto no encontrado.', null, 404);
         }
 
         return null;
@@ -827,32 +904,70 @@ class ProveedorContratoPiezaController extends Controller
 
     private function avisarEmpresaCliente(ContratoPieza $contrato): void
     {
-        $roles = Role::query()
-            ->whereIn('nombre', [
-                UserRoleEnumerate::GERENTE->value,
-                UserRoleEnumerate::SUPERVISOR->value,
-            ])
-            ->pluck('id');
+        $destinoId = (int) $contrato->empresa_cliente_id;
 
-        $userIds = UserProveedor::query()
-            ->where('proveedor_id', $contrato->empresa_cliente_id)
-            ->where('activo', true)
-            ->whereIn('role_id', $roles)
-            ->pluck('user_id');
+        ProyectoAviso::enviar(
+            $destinoId,
+            null,
+            fn () => new ContratoPiezaEnviadoNotification($contrato),
+            ['contrato_pieza_id' => $contrato->id],
+            'Contrato enviado sin destinatarios para el push.',
+            'No se pudo avisar el contrato de piezas.'
+        );
+    }
 
-        $usuarios = User::query()->whereIn('id', $userIds)->get();
+    private function avisarSiContratoRespondido(ContratoPieza $contrato, ?int $usuarioDecideId): void
+    {
+        $this->generacion->recalcularEstado($contrato);
+        $contrato->refresh();
 
-        if ($usuarios->isEmpty()) {
+        if (! in_array($contrato->estado, [
+            ContratoPieza::ESTADO_AUTORIZADO,
+            ContratoPieza::ESTADO_REQUIERE_CAMBIOS,
+        ], true)) {
             return;
         }
 
-        try {
-            Notification::send($usuarios, new ContratoPiezaEnviadoNotification($contrato));
-        } catch (\Throwable $exception) {
-            Log::warning('No se pudo avisar el contrato de piezas.', [
+        $contrato->load(['proyecto', 'empresaGenera', 'empresaCliente']);
+        $destinoId = (int) $contrato->empresa_genera_id;
+
+        ProyectoAviso::enviar(
+            $destinoId,
+            $usuarioDecideId,
+            fn () => new ContratoPiezaRespuestaNotification($contrato),
+            [
                 'contrato_pieza_id' => $contrato->id,
-                'error' => $exception->getMessage(),
-            ]);
+                'estado' => $contrato->estado,
+            ],
+            'Respuesta de contrato sin destinatarios para el push.',
+            'No se pudo avisar la respuesta del contrato.'
+        );
+    }
+
+    private function avisarModificacion(ContratoPieza $contrato, Proveedor $empresaModifica, ?int $usuarioEditaId): void
+    {
+        if ($contrato->estado === ContratoPieza::ESTADO_BORRADOR) {
+            return;
         }
+
+        $destinoId = (int) $empresaModifica->id === (int) $contrato->empresa_genera_id
+            ? (int) $contrato->empresa_cliente_id
+            : (int) $contrato->empresa_genera_id;
+
+        if ($destinoId < 1 || $destinoId === (int) $empresaModifica->id) {
+            return;
+        }
+
+        ProyectoAviso::enviar(
+            $destinoId,
+            $usuarioEditaId,
+            fn () => new ContratoPiezaModificadoNotification($contrato, $empresaModifica, $destinoId),
+            [
+                'contrato_pieza_id' => $contrato->id,
+                'empresa_modifica_id' => $empresaModifica->id,
+            ],
+            'Contrato modificado sin destinatarios para el push.',
+            'No se pudo avisar la modificación del contrato.'
+        );
     }
 }

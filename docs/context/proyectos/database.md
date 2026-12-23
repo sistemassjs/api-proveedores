@@ -17,7 +17,7 @@
 | `clave` | Nullable, máx. 64. Código corto (A-Z, 0-9, `._-`). Único por empresa creadora cuando no es null |
 | `descripcion` | Nullable, text |
 | `notas_internas` | Nullable, text. Notas del equipo (no sustituyen descripción) |
-| `estado` | `activo` \| `cerrado` (default `activo`) |
+| `estado` | `activo` \| `cerrado` (default `activo`). `cerrado` es la baja: el listado operativo no lo muestra |
 | `plazo_estimado` | Fecha, nullable |
 | `fecha_inicio` | Fecha, nullable |
 | `direccion_obra` | Nullable, máx. 500 |
@@ -27,7 +27,7 @@
 
 Relaciones: `empresaCrea`, `creadoPor`, `empresas` (`ProyectoEmpresa`), `contratosPieza` (contratos del dominio QC; tabla actual `contratos_pieza`), `piezasTerminadas` (producción; tabla `piezas_terminadas`).
 
-Filtros listado: `search` (nombre, clave, folio, dirección), `estado`.
+Filtros listado: `search` (nombre, clave, folio, dirección), `estado`. Si no viene `estado`, el listado devuelve solo `activo`.
 
 ## ProyectoEmpresa
 

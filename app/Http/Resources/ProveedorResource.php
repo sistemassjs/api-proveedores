@@ -44,7 +44,7 @@ class ProveedorResource extends JsonResource
             /* =========================
              * Archivos
              * ========================= */
-            'logo' => PublicStorageUrl::make($this->logo),
+            'logo' => PublicStorageUrl::companyLogo($this->logo),
 
             'constancia_fiscal' => PublicStorageUrl::make($this->constancia_fiscal),
 

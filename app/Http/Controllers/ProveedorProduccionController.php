@@ -10,15 +10,11 @@ use App\Models\PiezaTerminada;
 use App\Models\Proyecto;
 use App\Models\ProyectoEmpresa;
 use App\Models\Proveedor;
-use App\Models\Role;
-use App\Models\User;
-use App\Models\UserProveedor;
 use App\Notifications\ControlCalidad\PiezaTerminadaNotification;
+use App\Support\ProyectoAviso;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Notification;
 
 class ProveedorProduccionController extends Controller
 {
@@ -157,8 +153,11 @@ class ProveedorProduccionController extends Controller
             return $this->error('No se pueden registrar más piezas de las solicitadas en este contrato.', null, 422);
         }
 
-        $pieza->load(array_merge(PiezaTerminada::eagerLodable(), ['proyecto:id,nombre']));
-        $this->avisarEmpresas($pieza, $request->user()?->id);
+        $pieza->load(array_merge(PiezaTerminada::eagerLodable(), [
+            'proyecto:id,nombre',
+            'contrato.empresaGenera:id,nombre_comercial',
+        ]));
+        $this->avisarCliente($pieza, $proveedor, $request->user()?->id);
 
         return $this->success(
             new PiezaTerminadaResource($pieza),
@@ -196,6 +195,10 @@ class ProveedorProduccionController extends Controller
         }
 
         if (! $aceptado) {
+            return $this->error('Proyecto no encontrado.', null, 404);
+        }
+
+        if ($proyecto->estaDadoDeBaja()) {
             return $this->error('Proyecto no encontrado.', null, 404);
         }
 
@@ -267,49 +270,40 @@ class ProveedorProduccionController extends Controller
         return null;
     }
 
-    private function avisarEmpresas(PiezaTerminada $pieza, ?int $usuarioRegistroId): void
+    /**
+     * El reporte va del fabricante al cliente que contrata.
+     * En borrador el cliente todavía no ve el contrato.
+     */
+    private function avisarCliente(PiezaTerminada $pieza, Proveedor $empresaRegistro, ?int $usuarioRegistroId): void
     {
         $contrato = $pieza->contrato;
         if (! $contrato) {
             return;
         }
 
-        $roles = Role::query()
-            ->whereIn('nombre', [
-                UserRoleEnumerate::GERENTE->value,
-                UserRoleEnumerate::SUPERVISOR->value,
-            ])
-            ->pluck('id');
-
-        $empresas = [(int) $contrato->empresa_genera_id];
-        if ($contrato->estado !== ContratoPieza::ESTADO_BORRADOR) {
-            $empresas[] = (int) $contrato->empresa_cliente_id;
+        if ((int) $empresaRegistro->id !== (int) $contrato->empresa_genera_id) {
+            return;
         }
-        $empresas = array_values(array_unique($empresas));
 
-        foreach ($empresas as $empresaId) {
-            $userIds = UserProveedor::query()
-                ->where('proveedor_id', $empresaId)
-                ->where('activo', true)
-                ->whereIn('role_id', $roles)
-                ->pluck('user_id')
-                ->filter(fn ($id) => (int) $id !== (int) $usuarioRegistroId)
-                ->values();
-
-            $usuarios = User::query()->whereIn('id', $userIds)->get();
-            if ($usuarios->isEmpty()) {
-                continue;
-            }
-
-            try {
-                Notification::send($usuarios, new PiezaTerminadaNotification($pieza, $empresaId));
-            } catch (\Throwable $exception) {
-                Log::warning('No se pudo avisar la pieza terminada.', [
-                    'pieza_terminada_id' => $pieza->id,
-                    'proveedor_id' => $empresaId,
-                    'error' => $exception->getMessage(),
-                ]);
-            }
+        if ($contrato->estado === ContratoPieza::ESTADO_BORRADOR) {
+            return;
         }
+
+        $destinoId = (int) $contrato->empresa_cliente_id;
+        if ($destinoId < 1) {
+            return;
+        }
+
+        ProyectoAviso::enviar(
+            $destinoId,
+            $usuarioRegistroId,
+            fn () => new PiezaTerminadaNotification($pieza, $destinoId),
+            [
+                'pieza_terminada_id' => $pieza->id,
+                'contrato_pieza_id' => $contrato->id,
+            ],
+            'Pieza terminada sin destinatarios para el push.',
+            'No se pudo avisar la pieza terminada.'
+        );
     }
 }

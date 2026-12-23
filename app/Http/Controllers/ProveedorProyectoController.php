@@ -8,16 +8,16 @@ use App\Http\Requests\Proyecto\ContestarProyectoRequest;
 use App\Http\Requests\Proyecto\GuardarProyectoRequest;
 use App\Http\Requests\Proyecto\InvitarProyectoRequest;
 use App\Http\Resources\Proyecto\ProyectoResource;
+use App\Models\ContratoPieza;
 use App\Models\Proyecto;
 use App\Models\ProyectoEmpresa;
 use App\Models\Proveedor;
-use App\Models\User;
-use App\Models\UserProveedor;
 use App\Notifications\Proyecto\ProyectoInvitacionNotification;
+use App\Notifications\Proyecto\ProyectoInvitacionRespuestaNotification;
+use App\Support\ProyectoAviso;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 class ProveedorProyectoController extends Controller
 {
@@ -34,13 +34,25 @@ class ProveedorProyectoController extends Controller
         $order = strtolower((string) $request->input('order', 'desc')) === 'asc' ? 'asc' : 'desc';
         $perPage = min(max((int) $request->input('per_page', 15), 1), 50);
 
-        $paginator = Proyecto::query()
+        $listado = Proyecto::query()
             ->paraEmpresa((int) $proveedor->id)
             ->with(Proyecto::eagerListado())
-            ->withCount('contratosPieza')
+            ->withCount([
+                'contratosPieza',
+                'contratosPieza as contratos_abiertos_count' => fn ($query) => $query->where(
+                    'estado',
+                    '!=',
+                    ContratoPieza::ESTADO_COMPLETADO
+                ),
+            ])
             ->filter($filters)
-            ->orderBy($sortBy, $order)
-            ->paginate($perPage);
+            ->orderBy($sortBy, $order);
+
+        if (! $request->filled('estado')) {
+            $listado->where('estado', Proyecto::ESTADO_ACTIVO);
+        }
+
+        $paginator = $listado->paginate($perPage);
 
         $data = ProyectoResource::collection($paginator)->resolve();
 
@@ -91,7 +103,7 @@ class ProveedorProyectoController extends Controller
         });
 
         return $this->success(
-            new ProyectoResource($proyecto->fresh(Proyecto::eagerLodable())->loadCount('contratosPieza')),
+            new ProyectoResource($this->proyectoParaRespuesta($proyecto)),
             'Proyecto creado.',
             201
         );
@@ -107,10 +119,8 @@ class ProveedorProyectoController extends Controller
             return $respuesta;
         }
 
-        $proyecto->load(Proyecto::eagerLodable())->loadCount('contratosPieza');
-
         return $this->success(
-            new ProyectoResource($proyecto),
+            new ProyectoResource($this->proyectoParaRespuesta($proyecto)),
             'Proyecto.'
         );
     }
@@ -150,7 +160,7 @@ class ProveedorProyectoController extends Controller
         $proyecto->update($payload);
 
         return $this->success(
-            new ProyectoResource($proyecto->fresh([...Proyecto::eagerLodable()])->loadCount('contratosPieza')),
+            new ProyectoResource($this->proyectoParaRespuesta($proyecto)),
             'Proyecto actualizado.'
         );
     }
@@ -178,17 +188,17 @@ class ProveedorProyectoController extends Controller
             return $respuesta;
         }
 
+        if ($proyecto->estaDadoDeBaja()) {
+            return $this->error('Proyecto no encontrado.', null, 404);
+        }
+
         if ((int) $proyecto->empresa_crea_id !== (int) $proveedor->id) {
-            return $this->error('Solo la empresa que creó el proyecto puede eliminarlo.', null, 403);
+            return $this->error('Solo la empresa que creó el proyecto puede darlo de baja.', null, 403);
         }
 
-        if ($proyecto->contratosPieza()->exists()) {
-            return $this->error('No se puede eliminar un proyecto con contratos.', null, 422);
-        }
+        $proyecto->update(['estado' => Proyecto::ESTADO_CERRADO]);
 
-        $proyecto->delete();
-
-        return $this->success(null, 'Proyecto eliminado.');
+        return $this->success(null, 'Proyecto dado de baja.');
     }
 
     public function empresasParaInvitar(Request $request, Proveedor $proveedor, Proyecto $proyecto): JsonResponse
@@ -267,8 +277,84 @@ class ProveedorProyectoController extends Controller
         $this->avisarInvitacion($proyecto, $proveedor, $invitadoId);
 
         return $this->success(
-            new ProyectoResource($proyecto->fresh(Proyecto::eagerLodable())->loadCount('contratosPieza')),
+            new ProyectoResource($this->proyectoParaRespuesta($proyecto)),
             'Invitación enviada.'
+        );
+    }
+
+    public function reenviarInvitacion(
+        InvitarProyectoRequest $request,
+        Proveedor $proveedor,
+        Proyecto $proyecto
+    ): JsonResponse {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->soloParticipanteAceptado($proveedor, $proyecto)) {
+            return $respuesta;
+        }
+
+        $invitadoId = (int) $request->validated('proveedor_id');
+
+        $participacion = ProyectoEmpresa::query()
+            ->where('proyecto_id', $proyecto->id)
+            ->where('proveedor_id', $invitadoId)
+            ->where('estado', ProyectoEmpresa::ESTADO_PENDIENTE)
+            ->first();
+
+        if (! $participacion) {
+            return $this->error('No hay una invitación pendiente para esa empresa.', null, 422);
+        }
+
+        $participacion->invitado_en = now();
+        $participacion->save();
+
+        $this->avisarInvitacion($proyecto, $proveedor, $invitadoId);
+
+        return $this->success(
+            new ProyectoResource($this->proyectoParaRespuesta($proyecto)),
+            'Invitación reenviada.'
+        );
+    }
+
+    public function quitarEmpresa(
+        CancelarInvitacionProyectoRequest $request,
+        Proveedor $proveedor,
+        Proyecto $proyecto
+    ): JsonResponse {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->soloParticipanteAceptado($proveedor, $proyecto)) {
+            return $respuesta;
+        }
+
+        $empresaId = (int) $request->validated('proveedor_id');
+
+        if ($empresaId === (int) $proyecto->empresa_crea_id) {
+            return $this->error('No se puede quitar a la empresa que creó el proyecto.', null, 422);
+        }
+
+        $participacion = ProyectoEmpresa::query()
+            ->where('proyecto_id', $proyecto->id)
+            ->where('proveedor_id', $empresaId)
+            ->whereIn('estado', [
+                ProyectoEmpresa::ESTADO_ACEPTADO,
+                ProyectoEmpresa::ESTADO_RECHAZADO,
+            ])
+            ->first();
+
+        if (! $participacion) {
+            return $this->error('Esa empresa no está vinculada a este proyecto.', null, 422);
+        }
+
+        $participacion->delete();
+
+        return $this->success(
+            new ProyectoResource($this->proyectoParaRespuesta($proyecto)),
+            'Empresa quitada del proyecto.'
         );
     }
 
@@ -300,7 +386,7 @@ class ProveedorProyectoController extends Controller
         $participacion->delete();
 
         return $this->success(
-            new ProyectoResource($proyecto->fresh(Proyecto::eagerLodable())->loadCount('contratosPieza')),
+            new ProyectoResource($this->proyectoParaRespuesta($proyecto)),
             'Invitación cancelada.'
         );
     }
@@ -309,6 +395,10 @@ class ProveedorProyectoController extends Controller
     {
         if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
             return $respuesta;
+        }
+
+        if ($proyecto->estaDadoDeBaja()) {
+            return $this->error('Proyecto no encontrado.', null, 404);
         }
 
         $participacion = ProyectoEmpresa::query()
@@ -327,8 +417,15 @@ class ProveedorProyectoController extends Controller
         $participacion->respondido_en = now();
         $participacion->save();
 
+        $this->avisarRespuestaInvitacion(
+            $proyecto,
+            $proveedor,
+            $aceptar,
+            $request->user()?->id
+        );
+
         return $this->success(
-            new ProyectoResource($proyecto->fresh(Proyecto::eagerLodable())->loadCount('contratosPieza')),
+            new ProyectoResource($this->proyectoParaRespuesta($proyecto)),
             $aceptar ? 'Invitación aceptada.' : 'Invitación rechazada.'
         );
     }
@@ -365,6 +462,10 @@ class ProveedorProyectoController extends Controller
             return $this->error('Proyecto no encontrado.', null, 404);
         }
 
+        if ($proyecto->estaDadoDeBaja()) {
+            return $this->error('Proyecto no encontrado.', null, 404);
+        }
+
         return null;
     }
 
@@ -384,58 +485,86 @@ class ProveedorProyectoController extends Controller
             return $this->error('Tu empresa no puede realizar esta acción en el proyecto.', null, 403);
         }
 
+        if ($proyecto->estaDadoDeBaja()) {
+            return $this->error('Proyecto no encontrado.', null, 404);
+        }
+
         return null;
+    }
+
+    private function proyectoParaRespuesta(Proyecto $proyecto): Proyecto
+    {
+        $proyecto = $proyecto->fresh(Proyecto::eagerLodable())->loadCount('contratosPieza');
+
+        $abiertos = ContratoPieza::query()
+            ->where('proyecto_id', $proyecto->id)
+            ->where('estado', '!=', ContratoPieza::ESTADO_COMPLETADO)
+            ->get(['empresa_genera_id', 'empresa_cliente_id']);
+
+        $proyecto->setAttribute('contratos_abiertos_count', $abiertos->count());
+
+        foreach ($proyecto->empresas as $empresa) {
+            $empresaId = (int) $empresa->proveedor_id;
+            $empresa->setAttribute(
+                'contratos_abiertos',
+                $abiertos->filter(function (ContratoPieza $contrato) use ($empresaId) {
+                    return (int) $contrato->empresa_genera_id === $empresaId
+                        || (int) $contrato->empresa_cliente_id === $empresaId;
+                })->count()
+            );
+        }
+
+        return $proyecto;
     }
 
     private function avisarInvitacion(Proyecto $proyecto, Proveedor $empresaInvita, int $empresaInvitadaId): void
     {
-        $permitidos = [
-            UserRoleEnumerate::GERENTE->value,
-            UserRoleEnumerate::SUPERVISOR->value,
-        ];
-
-        $userIds = UserProveedor::query()
-            ->where('proveedor_id', $empresaInvitadaId)
-            ->where('activo', true)
-            ->pluck('user_id');
-
-        $usuarios = User::query()
-            ->with('role')
-            ->whereIn('id', $userIds)
-            ->get()
-            ->filter(function (User $usuario) use ($empresaInvitadaId, $permitidos) {
-                return in_array(
-                    $usuario->nombreRolEnProveedor($empresaInvitadaId),
-                    $permitidos,
-                    true
-                );
-            })
-            ->values();
-
-        if ($usuarios->isEmpty()) {
-            Log::warning('Invitación de proyecto sin destinatarios para el push.', [
+        ProyectoAviso::enviar(
+            $empresaInvitadaId,
+            null,
+            fn () => new ProyectoInvitacionNotification($proyecto, $empresaInvita, $empresaInvitadaId),
+            [
                 'proyecto_id' => $proyecto->id,
                 'empresa_invitada_id' => $empresaInvitadaId,
-            ]);
+            ],
+            'Invitación de proyecto sin destinatarios para el push.',
+            'No se pudo avisar la invitación al proyecto.'
+        );
+    }
 
-            return;
-        }
+    private function avisarRespuestaInvitacion(
+        Proyecto $proyecto,
+        Proveedor $empresaResponde,
+        bool $acepto,
+        ?int $usuarioRespondeId
+    ): void {
+        $empresas = ProyectoEmpresa::query()
+            ->where('proyecto_id', $proyecto->id)
+            ->where('estado', ProyectoEmpresa::ESTADO_ACEPTADO)
+            ->where('proveedor_id', '!=', $empresaResponde->id)
+            ->pluck('proveedor_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
 
-        foreach ($usuarios as $usuario) {
-            $aviso = new ProyectoInvitacionNotification($proyecto, $empresaInvita, $empresaInvitadaId);
-
-            foreach ($aviso->via($usuario) as $canal) {
-                try {
-                    $usuario->notifyNow(clone $aviso, [$canal]);
-                } catch (\Throwable $exception) {
-                    Log::warning('No se pudo avisar la invitación al proyecto.', [
-                        'proyecto_id' => $proyecto->id,
-                        'user_id' => $usuario->id,
-                        'canal' => $canal,
-                        'error' => $exception->getMessage(),
-                    ]);
-                }
-            }
+        foreach ($empresas as $empresaDestinoId) {
+            ProyectoAviso::enviar(
+                $empresaDestinoId,
+                $usuarioRespondeId,
+                fn () => new ProyectoInvitacionRespuestaNotification(
+                    $proyecto,
+                    $empresaResponde,
+                    $acepto,
+                    $empresaDestinoId
+                ),
+                [
+                    'proyecto_id' => $proyecto->id,
+                    'empresa_responde_id' => $empresaResponde->id,
+                    'acepto' => $acepto,
+                ],
+                'Respuesta de invitación sin destinatarios para el push.',
+                'No se pudo avisar la respuesta a la invitación del proyecto.'
+            );
         }
     }
 }

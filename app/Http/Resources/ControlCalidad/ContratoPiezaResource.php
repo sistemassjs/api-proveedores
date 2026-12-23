@@ -106,7 +106,7 @@ class ContratoPiezaResource extends JsonResource
             'id' => (int) $empresa->id,
             'nombre_comercial' => $empresa->nombre_comercial,
             'razon_social' => $empresa->razon_social,
-            'logo' => PublicStorageUrl::make($empresa->logo),
+            'logo' => PublicStorageUrl::companyLogo($empresa->logo),
             'rfc' => $empresa->rfc,
             'email' => $empresa->email,
             'telefono' => $telefono !== '' ? $telefono : null,

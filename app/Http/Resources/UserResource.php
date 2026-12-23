@@ -65,9 +65,7 @@ class UserResource extends JsonResource
                 'telefono_codigo_pais' => $proveedor->telefono_codigo_pais,
                 'direccion_empresa' => $proveedor->direccion_empresa,
                 'es_cuenta_de_pruebas' => (bool) ($proveedor->es_cuenta_de_pruebas ?? false),
-                'logo' => $proveedor->logo
-                    ? Storage::disk('public')->url($proveedor->logo)
-                    : null,
+                'logo' => PublicStorageUrl::companyLogo($proveedor->logo),
             ],
             'created_at' => $this->created_at?->format('Y-m-d H:i:s'),
             'updated_at' => $this->updated_at?->format('Y-m-d H:i:s'),
@@ -182,7 +180,7 @@ class UserResource extends JsonResource
                     'razon_social' => $prov->razon_social,
                     'nombre_comercial' => $prov->nombre_comercial,
                     'rfc' => $prov->rfc,
-                    'logo' => PublicStorageUrl::make($prov->logo),
+                    'logo' => PublicStorageUrl::companyLogo($prov->logo),
                     'tipo_relacion' => $pivot->tipo_relacion,
                     'role_id' => $pivot->role_id ? (int) $pivot->role_id : ($this->role?->id),
                     'rol' => $pivot->role_id ? ($roles[$pivot->role_id] ?? null) : ($this->role?->nombre),

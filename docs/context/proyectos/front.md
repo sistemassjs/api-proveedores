@@ -8,15 +8,15 @@ Menú **Proyectos** (gerente / supervisor). Entrada principal a contratos y prod
 
 ## Listado
 
-Cards/tabla: folio `PRY-###`, nombre, estado, conteo de contratos, empresas. Buscar por nombre/clave/folio. CTA Nuevo proyecto en el subheader (`subheader-icon-btn--add`). Botón ℹ️ → tour `proyectos-listado`. Carga con skeleton de KPIs y cards de proyecto.
+Cards/tabla: folio `PRY-###`, nombre, estado, conteo de contratos, empresas. Buscar por nombre/clave/folio. El listado solo muestra proyectos activos. La empresa creadora puede dar de baja desde la tarjeta o desde Configuración; si hay un contrato abierto, la confirmación lo advierte. Tras la baja el proyecto deja de aparecer. CTA Nuevo proyecto en el subheader (`subheader-icon-btn--add`). Botón ℹ️ → tour `proyectos-listado`. Carga con skeleton de KPIs y cards de proyecto.
 
 ## Formulario
 
-Alta de proyecto (nombre, descripción, plazo). Folio y resto de datos maestros se completan en **Configuración**. Guardar también en el subheader. Botón ℹ️ → tour `proyectos-formulario`. Skeleton con la misma ficha de campos. Crear o salir con cambios pide confirmación; tras confirmar, loading de la acción. Los avisos de éxito o error se muestran en un modal de información.
+Alta de proyecto (nombre, descripción, plazo). Folio y resto de datos maestros se completan en **Configuración**. Guardar también en el subheader. Botón ℹ️ → tour `proyectos-formulario`. Skeleton con la misma ficha de campos. Crear o salir con cambios pide confirmación; tras confirmar, loading de la acción. Los avisos de éxito, error o validación usan el modal de información de la app: centrado, con icono, título, mensaje y el botón correspondiente.
 
 ## Detalle = espacio
 
-Cabecera con nombre del proyecto (contexto visible solo aquí). Subheader sin back; breadcrumb clicable; acciones contextuales. En el teléfono las acciones y el tutorial van en una fila debajo del breadcrumb, para que la ruta use todo el ancho. Listado, alta y detalle usan fondo blanco. En el teléfono las pestañas del detalle quedan al pie de la pantalla. Botón ℹ️ según vista:
+Cabecera con nombre del proyecto (contexto visible solo aquí). En escritorio el subheader no lleva back: breadcrumb clicable y acciones contextuales. En el teléfono el subheader del detalle muestra solo los botones de acción y el tutorial; la navegación del proyecto son las pestañas del pie. Listado, alta y detalle usan fondo blanco. Botón ℹ️ según vista:
 
 | Vista | `guideKey` |
 |-------|------------|
@@ -31,7 +31,7 @@ Apartados:
 
 | Apartado | MVP |
 |----------|-----|
-| Empresas | Participantes + invitaciones |
+| Empresas | Participantes, invitaciones, reenvío y baja de empresas |
 | Contratos | Listado + alta bajo este proyecto |
 | Producción | En el menú del proyecto, junto a Control de calidad. Muestra el avance de contratos visibles y las piezas terminadas |
 | Configuración | Datos generales del proyecto |
@@ -48,9 +48,9 @@ La ubicación de la obra se elige en el mapa de Configuración: al marcar o arra
 
 Editable si participación `aceptado` (o creadora). `PUT …/proyectos/{id}`.
 
-Cada vista del hub (empresas, contratos, producción, configuración, alta/detalle de contrato) usa un skeleton con la silueta de esa pantalla. Acciones (invitar, contestar, guardar configuración, folio siguiente) piden confirmación y, tras confirmar, muestran loading. Los avisos de éxito, error o validación se muestran en un modal de información.
+Cada vista del hub (empresas, contratos, producción, configuración, alta/detalle de contrato) usa un skeleton con la silueta de esa pantalla. Acciones (invitar, contestar, guardar configuración, folio siguiente) piden confirmación y, tras confirmar, muestran loading. Las confirmaciones usan el modal estándar de la app, con icono, título en mayúsculas, la pregunta y los botones Cancelar y la acción. Los avisos de éxito, error o validación usan el modal de información, con el botón Aceptar.
 
-Invitar empresa (modal → `empresas-para-invitar` + `invitar`). El gerente o supervisor de la empresa invitada recibe push; al abrirlo cambia a esa empresa y entra al detalle del proyecto. Apartado Empresas: fichas compactas como las del contrato: rol, nombre, razón social y representante; iniciales si no hay logo. El logo va en los datos de la empresa, junto con correo, teléfono, dirección y RFC, sin repetir esas etiquetas. Correo, teléfono y RFC van en dos columnas cuando la ficha es ancha; el logo y la dirección ocupan el ancho completo. Pendientes (cancelar); reinvitar rechazadas. Banner si la empresa activa tiene invitación pendiente.
+Agregar empresa (modal → `empresas-para-invitar` + `invitar`). El gerente o supervisor de la empresa invitada recibe push; al abrirlo cambia a esa empresa y entra al detalle del proyecto. Cuando la invitada acepta o rechaza, gerente y supervisor de las empresas que ya participan reciben el aviso y, al abrirlo, entran al mismo detalle. Apartado Empresas: fichas compactas como las del contrato: rol, nombre, razón social y representante; iniciales si no hay logo. El logo va debajo del nombre y del representante, a la izquierda, con esquinas redondeadas. Debajo quedan correo, teléfono, dirección y RFC, sin repetir esas etiquetas. Correo, teléfono y RFC van en dos columnas cuando la ficha es ancha; la dirección ocupa el ancho completo. Se puede quitar una empresa aceptada o rechazada, salvo la creadora y la empresa con la que se opera. Las pendientes se pueden reenviar o cancelar. Las rechazadas se pueden reinvitar. Si la empresa tiene un contrato abierto, la confirmación lo advierte. Banner si la empresa activa tiene invitación pendiente.
 
 Salir = volver al listado o menú (sin modo sticky global).
 

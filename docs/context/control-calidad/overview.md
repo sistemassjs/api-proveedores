@@ -24,10 +24,10 @@ La pieza terminada se registra en producción con contrato, foto, ubicación del
 | Conceptos con cantidad, planos y especificaciones | **Hecho** (API) |
 | Planos del concepto (al menos uno por concepto) | **Hecho** (API) |
 | Envío y autorización por plano y por concepto | **Hecho** (API) |
-| Aviso a gerencia y supervisión de la empresa cliente | **Hecho** (API) |
+| Aviso al enviar, al aceptar o rechazar, y al modificar el contrato | **Hecho** (API) |
 | Listado, formulario y detalle en la PWA | **Hecho** |
 | Tablero de producción y registro de pieza terminada | **Hecho** (API y PWA) |
-| Aviso de pieza terminada a gerencia y supervisión de ambas empresas | **Hecho** (API) |
+| Aviso de pieza terminada del fabricante al cliente | **Hecho** (API) |
 | Fichas de revisión | **Pendiente** |
 
 ## Quién opera
@@ -37,7 +37,7 @@ Gerente y supervisor de la empresa de la ruta. Ventas y auxiliar no entran. No h
 - Quien genera crea, edita el contrato, sube archivos y envía.
 - La empresa cliente consulta lo recibido (sin borradores), puede editar el contrato y autoriza o rechaza.
 - Ambas deben estar en el proyecto (participación `aceptado`), salvo reglas de transición documentadas en proyectos.
-- En producción, gerente y supervisor de cualquiera de las dos empresas del contrato pueden registrar una pieza de un contrato visible, en cualquier estado salvo el borrador que la empresa cliente todavía no ve. El aviso llega a gerencia y supervisión de las empresas que ya ven el contrato, salvo quien registró.
+- En producción, gerente y supervisor de cualquiera de las dos empresas del contrato pueden registrar una pieza de un contrato visible, en cualquier estado salvo el borrador que la empresa cliente todavía no ve. Si registra el fabricante, el aviso llega a gerencia y supervisión del cliente que contrata, salvo quien registró.
 
 ## Concepto
 

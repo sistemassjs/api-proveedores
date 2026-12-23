@@ -25,11 +25,14 @@ class ContratoPiezaEnviadoNotification extends Notification implements ShouldBro
 
     public function via(object $notifiable): array
     {
-        $channels = ['broadcast', 'database'];
+        $channels = [];
 
         if ($this->notifiableHasFcmTokens($notifiable)) {
             $channels[] = FcmChannel::class;
         }
+
+        $channels[] = 'database';
+        $channels[] = 'broadcast';
 
         return $channels;
     }
@@ -60,6 +63,7 @@ class ContratoPiezaEnviadoNotification extends Notification implements ShouldBro
                 'type' => 'contrato-pieza',
                 'entityId' => (string) $this->contrato->id,
                 'proyecto_id' => (string) $this->contrato->proyecto_id,
+                'proveedor_id' => (string) $this->contrato->empresa_cliente_id,
                 'proveedorId' => (string) $this->contrato->empresa_cliente_id,
                 'action' => 'view',
                 'title' => $titulo,
@@ -81,17 +85,26 @@ class ContratoPiezaEnviadoNotification extends Notification implements ShouldBro
      */
     private function payload(): array
     {
+        $destinoId = (int) $this->contrato->empresa_cliente_id;
+
         return $this->withClientAppMeta($this->withNotificationCorrelationId([
+            'type' => 'contrato-pieza',
             'tipo' => 'Control de calidad',
             'titulo' => 'Contrato por autorizar',
             'mensaje' => 'El proyecto '.$this->nombreProyecto().' está listo para autorizar planos y conceptos.',
             'icono' => '',
+            'entityId' => $this->contrato->id,
+            'proyecto_id' => $this->contrato->proyecto_id,
+            'proveedor_id' => $destinoId,
+            'proveedorId' => $destinoId,
             'data' => [
                 'id' => $this->contrato->id,
+                'contrato_id' => $this->contrato->id,
                 'proyecto_id' => $this->contrato->proyecto_id,
                 'proyecto' => $this->nombreProyecto(),
                 'empresa_genera_id' => $this->contrato->empresa_genera_id,
                 'empresa_cliente_id' => $this->contrato->empresa_cliente_id,
+                'proveedor_id' => $destinoId,
             ],
             'url' => $this->urlDetalle(),
             'action_url' => $this->urlDetalle(),
@@ -113,6 +126,6 @@ class ContratoPiezaEnviadoNotification extends Notification implements ShouldBro
     {
         $proyectoId = (int) $this->contrato->proyecto_id;
 
-        return '/pages/proveedor/proyectos/'.$proyectoId.'/contratos/detalle/'.$this->contrato->id;
+        return '/pages/proveedor/proyectos/'.$proyectoId.'?contratoId='.$this->contrato->id;
     }
 }

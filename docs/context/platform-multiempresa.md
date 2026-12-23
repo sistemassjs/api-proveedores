@@ -46,7 +46,7 @@ Logo, constancia fiscal y órdenes de compra autorizan con `tieneAccesoAProveedo
 
 Con la app en primer plano, bandeja, badge, banner y sonido muestran la empresa activa y los avisos sin `proveedor_id` (cuenta, contraseña). `GET /notifications` y “marcar todas” aceptan `proveedor_id`. El filtro lee ese dato dentro de `notifications.data`. Un registro cuyo texto no es JSON válido queda fuera de la bandeja y no tumba el listado.
 
-Al tocar el push del sistema (app cerrada o en segundo plano) se cambia a la empresa del aviso y después se abre el detalle. Si no había ventana, el service worker abre la URL con `cambiar_empresa`.
+Al tocar el push del sistema, un aviso de la bandeja o el aviso en primer plano, se cambia a la empresa del aviso y después se abre el detalle. Si no había ventana, el service worker abre la URL con `cambiar_empresa`.
 
 ## Qué no cambia
 

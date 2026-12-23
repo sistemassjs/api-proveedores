@@ -27,8 +27,10 @@ No hay roles dentro del proyecto. Contratos y control de calidad **no existen fu
 Gerente y supervisor de la empresa de la ruta. Ventas y auxiliar no entran.
 
 - Una empresa **crea** el proyecto (queda participante `aceptado`).
-- **Invita** a otra empresa → notificación; la otra **contesta** (aceptar / rechazar).
+- **Invita** a otra empresa → notificación a la invitada. Cuando esa empresa **contesta** (aceptar / rechazar), se avisa a las empresas que ya participan.
 - Si rechaza, no pasa nada grave; hay que **volver a invitar** para reintentar.
+- Una participante puede **agregar**, **quitar** o **reenviar** la invitación. Si hay un contrato abierto, la app lo advierte.
+- La empresa creadora puede **dar de baja** el proyecto. El listado deja de mostrarlo.
 
 ## UI
 

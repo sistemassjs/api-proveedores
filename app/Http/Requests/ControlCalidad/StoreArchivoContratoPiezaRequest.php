@@ -24,6 +24,8 @@ class StoreArchivoContratoPiezaRequest extends FormRequest
                 ArchivoContratoPieza::ALCANCE_FOTO,
             ])],
             'archivo' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:10240'],
+            'titulo' => ['nullable', 'string', 'max:160'],
+            'descripcion' => ['nullable', 'string', 'max:2000'],
         ];
     }
 
@@ -38,6 +40,8 @@ class StoreArchivoContratoPiezaRequest extends FormRequest
             'archivo.required' => 'Selecciona un archivo.',
             'archivo.mimes' => 'El archivo debe ser PDF, JPG, PNG o WEBP.',
             'archivo.max' => 'El archivo no puede superar 10 MB.',
+            'titulo.max' => 'El título admite como máximo 160 caracteres.',
+            'descripcion.max' => 'La descripción admite como máximo 2000 caracteres.',
         ];
     }
 }

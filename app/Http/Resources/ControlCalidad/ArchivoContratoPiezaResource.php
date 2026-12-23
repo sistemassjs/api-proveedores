@@ -17,6 +17,8 @@ class ArchivoContratoPiezaResource extends JsonResource
             'id' => $this->id,
             'alcance' => $this->alcance,
             'nombre' => $this->nombre,
+            'titulo' => $this->titulo,
+            'descripcion' => $this->descripcion,
             'url' => PublicStorageUrl::make($this->ruta),
             'pieza_contrato_id' => $this->pieza_contrato_id,
             'contrato_pieza_tipo_id' => $this->contrato_pieza_tipo_id,

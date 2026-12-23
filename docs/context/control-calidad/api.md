@@ -26,17 +26,18 @@ Requests: `App\Http\Requests\ControlCalidad\`.
 | `GET` | `/` | Listado **de ese proyecto** |
 | `POST` | `/` | Crear borrador (`proyecto_id` = ruta) |
 | `GET` | `/{contrato}` | Detalle |
-| `PUT` | `/{contrato}` | Editar (Genera o Cliente; cualquier estado visible) |
+| `PUT` | `/{contrato}` | Editar (Genera o Cliente; cualquier estado visible). Si ya no es borrador, avisa a la otra empresa |
 | `DELETE` | `/{contrato}` | Borrar borrador. Se rechaza si el contrato ya tiene piezas terminadas. |
-| `POST` | `/{contrato}/enviar` | Enviar. Requiere al menos un concepto y un plano por concepto (o planos generales de un contrato anterior). |
-| `POST` | `/{contrato}/archivos` | Plano o foto del contrato |
+| `POST` | `/{contrato}/enviar` | Enviar. Requiere al menos un concepto y un plano por concepto (o planos generales de un contrato anterior). Avisa a gerente y supervisor del cliente |
+| `POST` | `/{contrato}/archivos` | Plano o foto del contrato. `titulo` y `descripcion` opcionales |
 | `POST` | `/{contrato}/tipos/{tipo}/archivos` | Plano del concepto |
 | `POST` | `/{contrato}/piezas/{pieza}/archivos` | Legacy. Planos del ítem generado |
+| `PATCH` | `/{contrato}/archivos/{archivo}` | Actualiza `titulo` y `descripcion` del archivo |
 | `DELETE` | `/{contrato}/archivos/{archivo}` | Quitar archivo editable. No se puede quitar el último plano. |
-| `POST` | `/{contrato}/tipos/{tipo}/autorizar` | Empresa cliente |
-| `POST` | `/{contrato}/tipos/{tipo}/rechazar` | Body `motivo` |
-| `POST` | `/{contrato}/archivos/{archivo}/autorizar` | `alcance = plano` o `plano_concepto` |
-| `POST` | `/{contrato}/archivos/{archivo}/rechazar` | Body `motivo` |
+| `POST` | `/{contrato}/tipos/{tipo}/autorizar` | Empresa cliente. Si el contrato queda `autorizado` o `requiere_cambios`, avisa a quien lo generó |
+| `POST` | `/{contrato}/tipos/{tipo}/rechazar` | Body `motivo`. Mismo aviso al cerrar la decisión |
+| `POST` | `/{contrato}/archivos/{archivo}/autorizar` | `alcance = plano` o `plano_concepto`. Mismo aviso al cerrar la decisión |
+| `POST` | `/{contrato}/archivos/{archivo}/rechazar` | Body `motivo`. Mismo aviso al cerrar la decisión |
 
 Quien genera opera con su `proveedor` en la ruta. Quien autoriza opera con el `proveedor` de la empresa cliente. Un contrato que no es de esa empresa o de ese proyecto responde 404. Un borrador visto como cliente responde 404.
 
@@ -86,7 +87,7 @@ Query: `segmento=generados|recibidos` (default `generados`), `search`, `estado`,
 
 ## Archivos
 
-`multipart`. Plano o foto del contrato: campo `archivo` y `alcance` (`plano` o `foto`). Plano del concepto: solo `archivo` en `…/tipos/{tipo}/archivos`.
+`multipart`. Plano o foto del contrato: campo `archivo` y `alcance` (`plano` o `foto`). Puede enviar `titulo` y `descripcion`. Plano del concepto: solo `archivo` en `…/tipos/{tipo}/archivos`.
 
 PDF, JPG, PNG o WEBP. Máximo 10 MB.
 
@@ -117,4 +118,4 @@ Se registra sobre un contrato visible de ese proyecto, en cualquier estado. La e
 
 La foto es JPG, PNG o WEBP, máximo 10 MB. Se guarda en disco `public`, carpeta `control-calidad/produccion/{proyecto}/{pieza}`.
 
-Al registrar se avisa al gerente y al supervisor activos de las empresas que ya ven el contrato, en Gestión Plus, excepto el usuario que registró. En un `borrador` el aviso llega solo a la empresa que lo generó. El enlace abre `/pages/proveedor/proyectos/{proyectoId}?produccion=1&piezaId={piezaId}`. Tipo de aviso: `pieza-terminada`.
+Si registra el fabricante y el contrato ya no es `borrador`, se avisa al gerente y al supervisor activos de la empresa cliente, en Gestión Plus, excepto el usuario que registró. El reporte va del fabricante al cliente que contrata. En un `borrador` no se avisa. El enlace abre `/pages/proveedor/proyectos/{proyectoId}?produccion=1&piezaId={piezaId}`. Tipo de aviso: `pieza-terminada`. El aviso lleva `proveedor_id` del cliente.

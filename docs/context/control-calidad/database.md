@@ -12,7 +12,7 @@ Migración: `2026_12_12_144945_create_contratos_pieza_tables`. Especificaciones 
 | `ArchivoContratoPieza` | `archivos_contrato_pieza` | Plano del contrato, foto o plano de un concepto |
 | `PiezaTerminada` | `piezas_terminadas` | Pieza terminada registrada en producción |
 
-No hay modelo de historial ni lista de usuarios por contrato. El aviso al enviar va al gerente y al supervisor de la empresa cliente.
+No hay modelo de historial ni lista de usuarios por contrato. El aviso al enviar va al gerente y al supervisor de la empresa cliente. Al aceptar o rechazar, el aviso va a quien generó el contrato. Al modificar un contrato que el cliente ya ve, el aviso va a la otra empresa. El reporte de pieza terminada va del fabricante al cliente.
 
 Contenedor: [proyectos/database.md](../proyectos/database.md).
 
@@ -86,6 +86,8 @@ Tabla legacy. Al editar el contrato, el servicio elimina las piezas que hubiera.
 | `contrato_pieza_tipo_id` | Nullable. Solo si `alcance = plano_concepto`. `cascadeOnDelete` |
 | `alcance` | `plano` \| `foto` \| `plano_concepto` \| `plano_pieza` (legacy) |
 | `nombre` | Nombre original |
+| `titulo` | Título visible del anexo. Si falta, se usa el nombre original |
+| `descripcion` | Texto opcional del anexo |
 | `ruta` | Disco `public`, carpeta `control-calidad/contratos/{id}` |
 | `estado_autorizacion` | En `plano` y `plano_concepto`: `pendiente` \| `autorizado` \| `rechazado` |
 | `autorizado_por_user_id` / `autorizado_en` / `motivo_rechazo` | En planos autorizables |

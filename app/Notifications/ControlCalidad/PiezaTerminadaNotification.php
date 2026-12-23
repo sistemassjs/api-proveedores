@@ -26,11 +26,14 @@ class PiezaTerminadaNotification extends Notification implements ShouldBroadcast
 
     public function via(object $notifiable): array
     {
-        $channels = ['broadcast', 'database'];
+        $channels = [];
 
         if ($this->notifiableHasFcmTokens($notifiable)) {
             $channels[] = FcmChannel::class;
         }
+
+        $channels[] = 'database';
+        $channels[] = 'broadcast';
 
         return $channels;
     }
@@ -48,7 +51,7 @@ class PiezaTerminadaNotification extends Notification implements ShouldBroadcast
     public function toFcm(object $notifiable): array
     {
         $titulo = 'Pieza terminada';
-        $cuerpo = 'Se registró una pieza terminada del contrato '.$this->folioContrato().'.';
+        $cuerpo = $this->cuerpo();
 
         return [
             'notification' => [
@@ -62,6 +65,7 @@ class PiezaTerminadaNotification extends Notification implements ShouldBroadcast
                 'entityId' => (string) $this->pieza->id,
                 'proyecto_id' => (string) $this->pieza->proyecto_id,
                 'contrato_id' => (string) $this->pieza->contrato_pieza_id,
+                'proveedor_id' => (string) $this->proveedorDestinoId,
                 'proveedorId' => (string) $this->proveedorDestinoId,
                 'action' => 'view',
                 'title' => $titulo,
@@ -87,18 +91,45 @@ class PiezaTerminadaNotification extends Notification implements ShouldBroadcast
             'type' => 'pieza-terminada',
             'tipo' => 'Producción',
             'titulo' => 'Pieza terminada',
-            'mensaje' => 'Se registró una pieza terminada del contrato '.$this->folioContrato().' en el proyecto '.$this->nombreProyecto().'.',
+            'mensaje' => $this->cuerpo(),
             'icono' => '',
+            'entityId' => $this->pieza->id,
+            'proyecto_id' => $this->pieza->proyecto_id,
+            'proveedor_id' => $this->proveedorDestinoId,
+            'proveedorId' => $this->proveedorDestinoId,
             'data' => [
                 'id' => $this->pieza->id,
                 'proyecto_id' => $this->pieza->proyecto_id,
                 'contrato_id' => $this->pieza->contrato_pieza_id,
                 'proyecto' => $this->nombreProyecto(),
+                'proveedor_id' => $this->proveedorDestinoId,
             ],
             'url' => $this->urlReporte(),
             'action_url' => $this->urlReporte(),
             'timestamp' => now()->toISOString(),
         ]));
+    }
+
+    private function cuerpo(): string
+    {
+        $fabricante = $this->nombreFabricante();
+        $contrato = $this->folioContrato();
+        $proyecto = $this->nombreProyecto();
+
+        return $fabricante.' registró una pieza terminada del contrato '.$contrato
+            .' en el proyecto '.$proyecto.'.';
+    }
+
+    private function nombreFabricante(): string
+    {
+        $nombre = trim((string) ($this->pieza->empresaRegistro?->nombre_comercial ?? ''));
+        if ($nombre !== '') {
+            return $nombre;
+        }
+
+        $nombre = trim((string) ($this->pieza->contrato?->empresaGenera?->nombre_comercial ?? ''));
+
+        return $nombre !== '' ? $nombre : 'El fabricante';
     }
 
     private function folioContrato(): string

@@ -28,6 +28,8 @@ class ArchivoContratoPieza extends BaseModel
         'contrato_pieza_tipo_id',
         'alcance',
         'nombre',
+        'titulo',
+        'descripcion',
         'ruta',
         'estado_autorizacion',
         'autorizado_por_user_id',

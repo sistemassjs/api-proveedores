@@ -20,12 +20,26 @@
 2. Se elimina el registro en `proyecto_empresas`.
 3. La empresa vuelve a aparecer en `empresas-para-invitar`.
 
+## Reenviar invitación
+
+1. Una empresa participante `aceptado` reenvía una invitación aún `pendiente`.
+2. Se actualiza `invitado_en` y se vuelve a avisar a gerente y supervisor de la invitada.
+3. El estado sigue `pendiente`.
+
+## Quitar empresa
+
+1. Una empresa participante `aceptado` quita a otra que esté `aceptado` o `rechazado`.
+2. No se puede quitar a la empresa creadora.
+3. Se elimina el vínculo en `proyecto_empresas`. Los contratos de esa empresa se conservan.
+4. Si esa empresa tiene un contrato abierto (cualquier estado distinto de `completado`), la app lo advierte antes de confirmar. La API no bloquea la baja del vínculo.
+
 ## Contestar
 
 1. La empresa invitada (ruta `{proveedor}` = ella) contesta con `aceptar: true|false` desde el detalle (banner) o API.
 2. Solo aplica si está en `pendiente`.
 3. `aceptado` o `rechazado`; `respondido_en` = now.
 4. Rechazar no borra el proyecto ni bloquea a la creadora; para volver hace falta reinvitar.
+5. Se avisa a gerente y supervisor de las empresas que ya aceptaron, salvo la que contestó. El aviso indica si aceptó o rechazó y abre el detalle del proyecto. Tipo: `proyecto-invitacion-respuesta`.
 
 ## Contratos / QC
 
@@ -35,6 +49,9 @@ Solo con participación relevante y `proyecto_id` del proyecto. Ver [control-cal
 
 El tablero y el registro de pieza terminada viven en el proyecto. Ver el flujo de pieza terminada en control de calidad.
 
-## Eliminar proyecto
+## Dar de baja
 
-MVP: solo la empresa creadora; preferible exigir que no haya contratos, o cascade según migración. Detalle de implementación en el controller.
+1. Solo la empresa creadora da de baja el proyecto (`DELETE`).
+2. El estado pasa a `cerrado`. No se borran contratos, piezas ni empresas.
+3. El listado operativo solo muestra proyectos `activo`. Un proyecto dado de baja responde como no encontrado.
+4. Si hay contratos abiertos (estado distinto de `completado`), la app lo advierte antes de confirmar. La baja se permite igual.

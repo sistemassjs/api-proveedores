@@ -34,6 +34,10 @@ class ProyectoResource extends JsonResource
             ]),
             'empresas' => ProyectoEmpresaResource::collection($this->whenLoaded('empresas')),
             'contratos_count' => $this->when(isset($this->contratos_pieza_count), (int) ($this->contratos_pieza_count ?? 0)),
+            'contratos_abiertos_count' => $this->when(
+                isset($this->contratos_abiertos_count),
+                (int) ($this->contratos_abiertos_count ?? 0)
+            ),
             'created_at' => $this->created_at?->format('Y-m-d H:i:s'),
         ];
     }

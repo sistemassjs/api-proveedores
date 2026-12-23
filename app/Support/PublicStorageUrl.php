@@ -29,4 +29,26 @@ final class PublicStorageUrl
 
         return Storage::disk('public')->url($relative);
     }
+
+    /**
+     * URL del logo de la empresa. Omite rutas de foto de perfil del usuario.
+     */
+    public static function companyLogo(?string $path): ?string
+    {
+        if ($path === null || trim($path) === '') {
+            return null;
+        }
+
+        $normalized = strtolower(str_replace('\\', '/', trim($path)));
+        if (
+            str_contains($normalized, 'logo_user_')
+            || str_contains($normalized, 'uploads/')
+            || str_contains($normalized, 'default-avatar')
+            || str_contains($normalized, 'googleusercontent.com')
+        ) {
+            return null;
+        }
+
+        return self::make($path);
+    }
 }
