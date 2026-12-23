@@ -11,8 +11,10 @@ Migración: `2026_12_12_144945_create_contratos_pieza_tables`. Especificaciones 
 | `PiezaContrato` | `piezas_contrato` | Legacy. El contrato ya no genera un ítem por unidad; al editar se eliminan |
 | `ArchivoContratoPieza` | `archivos_contrato_pieza` | Plano del contrato, foto o plano de un concepto |
 | `PiezaTerminada` | `piezas_terminadas` | Pieza terminada registrada en producción |
+| `ContratoPiezaVersion` | `contrato_pieza_versiones` | Versión consultable del contrato |
+| `ProyectoAccion` | `proyecto_acciones` | Acción de proyecto, contrato o pieza con usuario y empresa |
 
-No hay modelo de historial ni lista de usuarios por contrato. El aviso al enviar va al gerente y al supervisor de la empresa cliente. Al aceptar o rechazar, el aviso va a quien generó el contrato. Al modificar un contrato que el cliente ya ve, el aviso va a la otra empresa. El reporte de pieza terminada va del fabricante al cliente.
+El historial de acciones del proyecto, el contrato y la pieza vive en `proyecto_acciones` (usuario, empresa, acción y detalle). Cada cambio relevante del contrato guarda una versión consultable en `contrato_pieza_versiones`, con el contenido de datos, conceptos, planos, términos y decisiones de ese momento. El aviso al enviar va al gerente y al supervisor de la empresa cliente. Al aceptar o rechazar, el aviso va a quien generó el contrato. Al modificar un contrato que el cliente ya ve, el aviso va a la otra empresa. El reporte de pieza terminada va del fabricante al cliente.
 
 Contenedor: [proyectos/database.md](../proyectos/database.md).
 
@@ -27,7 +29,10 @@ Contenedor: [proyectos/database.md](../proyectos/database.md).
 | `folio` | Consecutivo entero por `proyecto_id` (único compuesto). Etiqueta API `CTR-001` |
 | `empresa_cliente_id` | FK `proveedores`. Otra empresa. `restrictOnDelete` |
 | `descripcion` | Texto, nullable |
-| `plazo_estimado` | Fecha, nullable |
+| `direccion` | Ubicación propia del contrato. Nullable, máx. 500. No modifica la del proyecto |
+| `direccion_lat` | Nullable, decimal 10,7 |
+| `direccion_lng` | Nullable, decimal 10,7 |
+| `plazo_estimado` | Fecha, nullable. Es la única fecha de entrega |
 | `terminos` | JSON nullable. Condiciones del contrato (mismo patrón de captura que presupuestos, cláusulas propias de QC) |
 | `estado` | `borrador` \| `enviado` \| `autorizado` \| `requiere_cambios` \| `completado` |
 | `creado_por_user_id` | FK `users`, nullable |

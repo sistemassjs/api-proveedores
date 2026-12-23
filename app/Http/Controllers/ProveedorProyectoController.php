@@ -14,13 +14,19 @@ use App\Models\ProyectoEmpresa;
 use App\Models\Proveedor;
 use App\Notifications\Proyecto\ProyectoInvitacionNotification;
 use App\Notifications\Proyecto\ProyectoInvitacionRespuestaNotification;
+use App\Models\ProyectoAccion;
 use App\Support\ProyectoAviso;
+use App\Support\ProyectoBitacora;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class ProveedorProyectoController extends Controller
 {
+    public function __construct(
+        private readonly ProyectoBitacora $bitacora
+    ) {}
+
     public function index(Request $request, Proveedor $proveedor): JsonResponse
     {
         if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
@@ -102,11 +108,49 @@ class ProveedorProyectoController extends Controller
             return $proyecto;
         });
 
+        $this->bitacora->accion(
+            (int) $proyecto->id,
+            (int) $proveedor->id,
+            $request->user()?->id,
+            'proyecto_crear',
+            'Proyecto creado'
+        );
+
         return $this->success(
             new ProyectoResource($this->proyectoParaRespuesta($proyecto)),
             'Proyecto creado.',
             201
         );
+    }
+
+    public function acciones(Request $request, Proveedor $proveedor, Proyecto $proyecto): JsonResponse
+    {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->soloParticipanteAceptado($proveedor, $proyecto)) {
+            return $respuesta;
+        }
+
+        $acciones = ProyectoAccion::query()
+            ->with(['usuario:id,name', 'empresa:id,nombre_comercial,razon_social'])
+            ->where('proyecto_id', $proyecto->id)
+            ->orderByDesc('id')
+            ->limit(150)
+            ->get()
+            ->map(fn (ProyectoAccion $accion) => [
+                'id' => (int) $accion->id,
+                'accion' => $accion->accion,
+                'detalle' => $accion->detalle,
+                'created_at' => $accion->created_at?->format('Y-m-d H:i:s'),
+                'usuario' => $accion->usuario?->name,
+                'empresa' => $accion->empresa?->nombre_comercial ?: $accion->empresa?->razon_social,
+                'contrato_pieza_id' => $accion->contrato_pieza_id,
+                'pieza_terminada_id' => $accion->pieza_terminada_id,
+            ]);
+
+        return $this->success($acciones, 'Historial del proyecto.');
     }
 
     public function show(Request $request, Proveedor $proveedor, Proyecto $proyecto): JsonResponse
@@ -159,6 +203,14 @@ class ProveedorProyectoController extends Controller
 
         $proyecto->update($payload);
 
+        $this->bitacora->accion(
+            (int) $proyecto->id,
+            (int) $proveedor->id,
+            $request->user()?->id,
+            'proyecto_editar',
+            'Proyecto editado'
+        );
+
         return $this->success(
             new ProyectoResource($this->proyectoParaRespuesta($proyecto)),
             'Proyecto actualizado.'
@@ -197,6 +249,14 @@ class ProveedorProyectoController extends Controller
         }
 
         $proyecto->update(['estado' => Proyecto::ESTADO_CERRADO]);
+
+        $this->bitacora->accion(
+            (int) $proyecto->id,
+            (int) $proveedor->id,
+            $request->user()?->id,
+            'proyecto_baja',
+            'Proyecto dado de baja'
+        );
 
         return $this->success(null, 'Proyecto dado de baja.');
     }
@@ -275,6 +335,13 @@ class ProveedorProyectoController extends Controller
         $participacion->save();
 
         $this->avisarInvitacion($proyecto, $proveedor, $invitadoId);
+        $this->bitacora->accion(
+            (int) $proyecto->id,
+            (int) $proveedor->id,
+            $request->user()?->id,
+            'proyecto_invitar',
+            'Empresa invitada'
+        );
 
         return $this->success(
             new ProyectoResource($this->proyectoParaRespuesta($proyecto)),
@@ -311,6 +378,13 @@ class ProveedorProyectoController extends Controller
         $participacion->save();
 
         $this->avisarInvitacion($proyecto, $proveedor, $invitadoId);
+        $this->bitacora->accion(
+            (int) $proyecto->id,
+            (int) $proveedor->id,
+            $request->user()?->id,
+            'proyecto_reenviar',
+            'Invitación reenviada'
+        );
 
         return $this->success(
             new ProyectoResource($this->proyectoParaRespuesta($proyecto)),
@@ -351,6 +425,13 @@ class ProveedorProyectoController extends Controller
         }
 
         $participacion->delete();
+        $this->bitacora->accion(
+            (int) $proyecto->id,
+            (int) $proveedor->id,
+            $request->user()?->id,
+            'proyecto_quitar_empresa',
+            'Empresa quitada del proyecto'
+        );
 
         return $this->success(
             new ProyectoResource($this->proyectoParaRespuesta($proyecto)),
@@ -384,6 +465,13 @@ class ProveedorProyectoController extends Controller
         }
 
         $participacion->delete();
+        $this->bitacora->accion(
+            (int) $proyecto->id,
+            (int) $proveedor->id,
+            $request->user()?->id,
+            'proyecto_cancelar_invitacion',
+            'Invitación cancelada'
+        );
 
         return $this->success(
             new ProyectoResource($this->proyectoParaRespuesta($proyecto)),
@@ -422,6 +510,13 @@ class ProveedorProyectoController extends Controller
             $proveedor,
             $aceptar,
             $request->user()?->id
+        );
+        $this->bitacora->accion(
+            (int) $proyecto->id,
+            (int) $proveedor->id,
+            $request->user()?->id,
+            $aceptar ? 'proyecto_aceptar' : 'proyecto_rechazar',
+            $aceptar ? 'Invitación aceptada' : 'Invitación rechazada'
         );
 
         return $this->success(

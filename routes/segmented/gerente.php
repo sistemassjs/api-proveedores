@@ -542,6 +542,7 @@ Route::prefix('proveedores')
                 Route::get('/next-folio', [ProveedorProyectoController::class, 'nextFolio']);
                 Route::post('/', [ProveedorProyectoController::class, 'store']);
                 Route::get('/{proyecto}', [ProveedorProyectoController::class, 'show']);
+                Route::get('/{proyecto}/acciones', [ProveedorProyectoController::class, 'acciones']);
                 Route::put('/{proyecto}', [ProveedorProyectoController::class, 'update']);
                 Route::delete('/{proyecto}', [ProveedorProyectoController::class, 'destroy']);
                 Route::get('/{proyecto}/empresas-para-invitar', [ProveedorProyectoController::class, 'empresasParaInvitar']);
@@ -563,6 +564,8 @@ Route::prefix('proveedores')
                         Route::get('/', [ProveedorContratoPiezaController::class, 'index']);
                         Route::post('/', [ProveedorContratoPiezaController::class, 'store']);
                         Route::get('/{contrato}', [ProveedorContratoPiezaController::class, 'show']);
+                        Route::get('/{contrato}/historial', [ProveedorContratoPiezaController::class, 'historial']);
+                        Route::get('/{contrato}/versiones/{version}', [ProveedorContratoPiezaController::class, 'version']);
                         Route::put('/{contrato}', [ProveedorContratoPiezaController::class, 'update']);
                         Route::delete('/{contrato}', [ProveedorContratoPiezaController::class, 'destroy']);
                         Route::post('/{contrato}/enviar', [ProveedorContratoPiezaController::class, 'enviar']);

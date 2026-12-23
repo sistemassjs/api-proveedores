@@ -50,6 +50,9 @@ class ContratoPiezaResource extends JsonResource
                 return $ref;
             }),
             'descripcion' => $this->descripcion,
+            'direccion' => $this->direccion,
+            'direccion_lat' => $this->direccion_lat !== null ? (float) $this->direccion_lat : null,
+            'direccion_lng' => $this->direccion_lng !== null ? (float) $this->direccion_lng : null,
             'plazo_estimado' => $this->plazo_estimado?->format('Y-m-d'),
             'terminos' => $this->terminos,
             'estado' => $this->estado,

@@ -6,6 +6,7 @@
 |-------|-------|-----|
 | `Proyecto` | `proyectos` | Espacio del encargo |
 | `ProyectoEmpresa` | `proyecto_empresas` | Participación / invitación (sin rol) |
+| `ProyectoAccion` | `proyecto_acciones` | Historial de acciones del proyecto, contratos y piezas |
 
 ## Proyecto
 

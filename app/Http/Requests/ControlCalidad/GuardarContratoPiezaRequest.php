@@ -26,7 +26,13 @@ class GuardarContratoPiezaRequest extends FormRequest
 
         if ($this->filled('nombre')) {
             $this->merge([
-                'nombre' => trim((string) $this->input('nombre')),
+                'nombre' => $this->capitalizar((string) $this->input('nombre')),
+            ]);
+        }
+
+        if ($this->filled('direccion')) {
+            $this->merge([
+                'direccion' => trim((string) $this->input('direccion')),
             ]);
         }
 
@@ -46,7 +52,7 @@ class GuardarContratoPiezaRequest extends FormRequest
                     $tipo['nombre'] = $this->capitalizar((string) $tipo['nombre']);
                 }
                 if (isset($tipo['clave_base'])) {
-                    $tipo['clave_base'] = $this->capitalizarClave((string) $tipo['clave_base']);
+                    $tipo['clave_base'] = trim((string) $tipo['clave_base']);
                 }
                 // unidad_medida: catálogo PPTOs (pza, m2…); no Title Case
                 if (array_key_exists('especificaciones_fabricacion', $tipo)) {
@@ -59,6 +65,15 @@ class GuardarContratoPiezaRequest extends FormRequest
                 return $tipo;
             }, $tipos);
             $this->merge(['tipos' => $tipos]);
+        }
+
+        $terminos = $this->input('terminos');
+        if (is_array($terminos) && isset($terminos['observaciones']) && is_array($terminos['observaciones'])) {
+            $terminos['observaciones'] = array_map(
+                fn ($texto) => $this->capitalizar((string) $texto),
+                $terminos['observaciones']
+            );
+            $this->merge(['terminos' => $terminos]);
         }
     }
 
@@ -84,6 +99,9 @@ class GuardarContratoPiezaRequest extends FormRequest
             ],
             'nombre' => ['required', 'string', 'max:160'],
             'descripcion' => ['nullable', 'string', 'max:2000'],
+            'direccion' => ['nullable', 'string', 'max:500'],
+            'direccion_lat' => ['nullable', 'numeric', 'between:-90,90'],
+            'direccion_lng' => ['nullable', 'numeric', 'between:-180,180'],
             'empresa_cliente_id' => [
                 'required',
                 'integer',
@@ -98,7 +116,6 @@ class GuardarContratoPiezaRequest extends FormRequest
             'terminos' => ['nullable', 'array'],
             'terminos.activo' => ['nullable', 'boolean'],
             'terminos.tiempo_entrega_activo' => ['nullable', 'boolean'],
-            'terminos.tiempo_entrega_dias' => ['nullable', 'integer', 'min:1', 'max:3650'],
             'terminos.inicio_autorizacion_activo' => ['nullable', 'boolean'],
             'terminos.planos_activo' => ['nullable', 'boolean'],
             'terminos.cambios_activo' => ['nullable', 'boolean'],
@@ -203,17 +220,4 @@ class GuardarContratoPiezaRequest extends FormRequest
         return ucwords(strtolower($value));
     }
 
-    private function capitalizarClave(string $value): string
-    {
-        $value = trim($value);
-        if ($value === '') {
-            return '';
-        }
-
-        if (function_exists('mb_convert_case')) {
-            return mb_convert_case(mb_strtolower($value, 'UTF-8'), MB_CASE_TITLE, 'UTF-8');
-        }
-
-        return ucwords(strtolower($value));
-    }
 }

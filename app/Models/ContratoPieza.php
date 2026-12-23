@@ -35,6 +35,9 @@ class ContratoPieza extends BaseModel
         'empresa_genera_id',
         'empresa_cliente_id',
         'descripcion',
+        'direccion',
+        'direccion_lat',
+        'direccion_lng',
         'plazo_estimado',
         'terminos',
         'estado',
@@ -43,6 +46,8 @@ class ContratoPieza extends BaseModel
 
     protected $casts = [
         'plazo_estimado' => 'date',
+        'direccion_lat' => 'float',
+        'direccion_lng' => 'float',
         'terminos' => 'array',
         'folio' => 'integer',
         'proyecto_id' => 'integer',
@@ -119,6 +124,16 @@ class ContratoPieza extends BaseModel
     public function piezasTerminadas(): HasMany
     {
         return $this->hasMany(PiezaTerminada::class, 'contrato_pieza_id');
+    }
+
+    public function versiones(): HasMany
+    {
+        return $this->hasMany(ContratoPiezaVersion::class, 'contrato_pieza_id')->orderBy('version');
+    }
+
+    public function acciones(): HasMany
+    {
+        return $this->hasMany(ProyectoAccion::class, 'contrato_pieza_id')->orderByDesc('id');
     }
 
     public function puedeEditar(): bool

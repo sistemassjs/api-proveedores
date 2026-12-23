@@ -21,7 +21,10 @@ use App\Notifications\ControlCalidad\ContratoPiezaEnviadoNotification;
 use App\Notifications\ControlCalidad\ContratoPiezaModificadoNotification;
 use App\Notifications\ControlCalidad\ContratoPiezaRespuestaNotification;
 use App\Services\ControlCalidad\ContratoPiezaGeneracionService;
+use App\Models\ContratoPiezaVersion;
+use App\Models\ProyectoAccion;
 use App\Support\ProyectoAviso;
+use App\Support\ProyectoBitacora;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +33,8 @@ use Illuminate\Support\Facades\Storage;
 class ProveedorContratoPiezaController extends Controller
 {
     public function __construct(
-        private readonly ContratoPiezaGeneracionService $generacion
+        private readonly ContratoPiezaGeneracionService $generacion,
+        private readonly ProyectoBitacora $bitacora
     ) {}
 
     public function empresas(Request $request, Proveedor $proveedor, Proyecto $proyecto): JsonResponse
@@ -189,6 +193,9 @@ class ProveedorContratoPiezaController extends Controller
                 'empresa_cliente_id' => (int) $datos['empresa_cliente_id'],
                 'proyecto_id' => $proyecto->id,
                 'descripcion' => $datos['descripcion'] ?? null,
+                'direccion' => $datos['direccion'] ?? null,
+                'direccion_lat' => $datos['direccion_lat'] ?? null,
+                'direccion_lng' => $datos['direccion_lng'] ?? null,
                 'plazo_estimado' => $datos['plazo_estimado'] ?? null,
                 'terminos' => $this->normalizarTerminos($datos['terminos'] ?? null),
                 'estado' => ContratoPieza::ESTADO_BORRADOR,
@@ -196,6 +203,7 @@ class ProveedorContratoPiezaController extends Controller
             ]);
 
             $this->generacion->sincronizarTipos($contrato, $datos['tipos']);
+            $this->registrarContrato($contrato, $proveedor, $request->user()?->id, 'contrato_crear', 'Contrato creado');
 
             return $contrato;
         });
@@ -223,6 +231,80 @@ class ProveedorContratoPiezaController extends Controller
         );
     }
 
+    public function historial(Request $request, Proveedor $proveedor, Proyecto $proyecto, ContratoPieza $contrato): JsonResponse
+    {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->visiblePara($proveedor, $contrato)) {
+            return $respuesta;
+        }
+
+        $acciones = ProyectoAccion::query()
+            ->with(['usuario:id,name', 'empresa:id,nombre_comercial,razon_social'])
+            ->where('contrato_pieza_id', $contrato->id)
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get()
+            ->map(fn (ProyectoAccion $accion) => $this->accionResumen($accion));
+
+        $versiones = ContratoPiezaVersion::query()
+            ->with(['usuario:id,name', 'empresa:id,nombre_comercial,razon_social'])
+            ->where('contrato_pieza_id', $contrato->id)
+            ->orderByDesc('version')
+            ->get()
+            ->map(fn (ContratoPiezaVersion $version) => [
+                'version' => (int) $version->version,
+                'accion' => $version->accion,
+                'estado' => $version->estado,
+                'created_at' => $version->created_at?->format('Y-m-d H:i:s'),
+                'usuario' => $version->usuario?->name,
+                'empresa' => $version->empresa?->nombre_comercial ?: $version->empresa?->razon_social,
+            ]);
+
+        return $this->success([
+            'acciones' => $acciones,
+            'versiones' => $versiones,
+        ], 'Historial del contrato.');
+    }
+
+    public function version(
+        Request $request,
+        Proveedor $proveedor,
+        Proyecto $proyecto,
+        ContratoPieza $contrato,
+        int $version
+    ): JsonResponse {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->visiblePara($proveedor, $contrato)) {
+            return $respuesta;
+        }
+
+        $registro = ContratoPiezaVersion::query()
+            ->with(['usuario:id,name', 'empresa:id,nombre_comercial,razon_social'])
+            ->where('contrato_pieza_id', $contrato->id)
+            ->where('version', $version)
+            ->first();
+
+        if (! $registro) {
+            return $this->error('Versión no encontrada.', null, 404);
+        }
+
+        return $this->success([
+            'version' => (int) $registro->version,
+            'accion' => $registro->accion,
+            'estado' => $registro->estado,
+            'created_at' => $registro->created_at?->format('Y-m-d H:i:s'),
+            'usuario' => $registro->usuario?->name,
+            'empresa' => $registro->empresa?->nombre_comercial ?: $registro->empresa?->razon_social,
+            'contenido' => $registro->contenido,
+        ], 'Versión del contrato.');
+    }
+
     public function update(GuardarContratoPiezaRequest $request, Proveedor $proveedor, Proyecto $proyecto, ContratoPieza $contrato): JsonResponse
     {
         if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
@@ -248,12 +330,16 @@ class ProveedorContratoPiezaController extends Controller
         $proyecto = $this->proyectoDeRuta($request);
         $datos = $request->validated();
 
-        DB::transaction(function () use ($contrato, $datos, $proyecto) {
+        DB::transaction(function () use ($contrato, $datos, $proyecto, $proveedor, $request) {
+            $this->bitacora->conservarSiNueva($contrato, (int) $proveedor->id, $request->user()?->id);
             $payload = [
                 'nombre' => $datos['nombre'],
                 'empresa_cliente_id' => (int) $datos['empresa_cliente_id'],
                 'proyecto_id' => $proyecto->id,
                 'descripcion' => $datos['descripcion'] ?? null,
+                'direccion' => $datos['direccion'] ?? null,
+                'direccion_lat' => $datos['direccion_lat'] ?? null,
+                'direccion_lng' => $datos['direccion_lng'] ?? null,
                 'plazo_estimado' => $datos['plazo_estimado'] ?? null,
                 'terminos' => $this->normalizarTerminos($datos['terminos'] ?? null),
             ];
@@ -262,6 +348,8 @@ class ProveedorContratoPiezaController extends Controller
             }
             $contrato->update($payload);
             $this->generacion->sincronizarTipos($contrato, $datos['tipos']);
+            $this->reabrirSiYaNoEsBorrador($contrato);
+            $this->registrarContrato($contrato->fresh(), $proveedor, $request->user()?->id, 'contrato_editar', 'Contrato editado');
         });
 
         $contrato = $contrato->fresh(['proyecto', 'empresaGenera', 'empresaCliente']);
@@ -291,7 +379,19 @@ class ProveedorContratoPiezaController extends Controller
             return $this->error('No se puede borrar un contrato que ya tiene piezas terminadas.', null, 422);
         }
 
-        DB::transaction(function () use ($contrato) {
+        $folio = $contrato->folioEtiqueta();
+        $proyectoId = (int) $contrato->proyecto_id;
+        $contratoId = (int) $contrato->id;
+
+        DB::transaction(function () use ($contrato, $proveedor, $request, $folio, $proyectoId, $contratoId) {
+            $this->bitacora->accion(
+                $proyectoId,
+                (int) $proveedor->id,
+                $request->user()?->id,
+                'contrato_borrar',
+                'Contrato '.$folio.' eliminado',
+                $contratoId
+            );
             $this->generacion->eliminarArchivos($contrato);
             $contrato->delete();
         });
@@ -323,9 +423,11 @@ class ProveedorContratoPiezaController extends Controller
             return $this->error('Cada concepto necesita al menos un plano.', null, 422);
         }
 
-        DB::transaction(function () use ($contrato) {
+        DB::transaction(function () use ($contrato, $proveedor, $request) {
+            $this->bitacora->conservarSiNueva($contrato, (int) $proveedor->id, $request->user()?->id);
             $this->generacion->reiniciarAutorizaciones($contrato);
             $contrato->update(['estado' => ContratoPieza::ESTADO_ENVIADO]);
+            $this->registrarContrato($contrato->fresh(), $proveedor, $request->user()?->id, 'contrato_enviar', 'Contrato enviado');
         });
 
         $this->avisarEmpresaCliente($contrato->fresh(['proyecto']));
@@ -358,9 +460,10 @@ class ProveedorContratoPiezaController extends Controller
         $archivo = $request->file('archivo');
         $ruta = $archivo->store('control-calidad/contratos/'.$contrato->id, 'public');
 
-        $titulo = trim((string) $request->validated('titulo'));
-        $descripcion = trim((string) $request->validated('descripcion'));
+        $titulo = $this->capitalizarTitulo((string) $request->validated('titulo'));
+        $descripcion = $this->capitalizarTitulo((string) $request->validated('descripcion'));
 
+        $this->antesDeCambiar($contrato, $proveedor, $request->user()?->id);
         $contrato->archivos()->create([
             'alcance' => $alcance,
             'nombre' => $archivo->getClientOriginalName(),
@@ -371,6 +474,14 @@ class ProveedorContratoPiezaController extends Controller
                 ? ArchivoContratoPieza::AUTORIZACION_PENDIENTE
                 : null,
         ]);
+        $this->reabrirSiYaNoEsBorrador($contrato);
+        $this->registrarContrato(
+            $contrato->fresh(),
+            $proveedor,
+            $request->user()?->id,
+            'archivo_cargar',
+            'Archivo cargado: '.($titulo !== '' ? $titulo : $archivo->getClientOriginalName())
+        );
 
         $this->avisarModificacion(
             $contrato->fresh(['proyecto', 'empresaGenera', 'empresaCliente']),
@@ -417,6 +528,13 @@ class ProveedorContratoPiezaController extends Controller
             'nombre' => $archivo->getClientOriginalName(),
             'ruta' => $ruta,
         ]);
+        $this->registrarContrato(
+            $contrato->fresh(),
+            $proveedor,
+            $request->user()?->id,
+            'archivo_cargar',
+            'Plano de pieza cargado: '.$archivo->getClientOriginalName()
+        );
 
         return $this->success(
             new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
@@ -450,14 +568,27 @@ class ProveedorContratoPiezaController extends Controller
 
         $archivo = $request->file('archivo');
         $ruta = $archivo->store('control-calidad/contratos/'.$contrato->id.'/conceptos/'.$tipo->id, 'public');
+        $titulo = $this->capitalizarTitulo((string) $request->validated('titulo'));
+        $descripcion = $this->capitalizarTitulo((string) $request->validated('descripcion'));
 
+        $this->antesDeCambiar($contrato, $proveedor, $request->user()?->id);
         $contrato->archivos()->create([
             'contrato_pieza_tipo_id' => $tipo->id,
             'alcance' => ArchivoContratoPieza::ALCANCE_PLANO_CONCEPTO,
             'nombre' => $archivo->getClientOriginalName(),
+            'titulo' => $titulo !== '' ? $titulo : $archivo->getClientOriginalName(),
+            'descripcion' => $descripcion !== '' ? $descripcion : null,
             'ruta' => $ruta,
             'estado_autorizacion' => ArchivoContratoPieza::AUTORIZACION_PENDIENTE,
         ]);
+        $this->reabrirSiYaNoEsBorrador($contrato);
+        $this->registrarContrato(
+            $contrato->fresh(),
+            $proveedor,
+            $request->user()?->id,
+            'archivo_cargar',
+            'Plano del concepto cargado: '.($titulo !== '' ? $titulo : $archivo->getClientOriginalName())
+        );
 
         $this->avisarModificacion(
             $contrato->fresh(['proyecto', 'empresaGenera', 'empresaCliente']),
@@ -508,8 +639,18 @@ class ProveedorContratoPiezaController extends Controller
             }
         }
 
+        $this->antesDeCambiar($contrato, $proveedor, $request->user()?->id);
+        $nombre = $archivo->titulo ?: $archivo->nombre;
         Storage::disk('public')->delete($archivo->ruta);
         $archivo->delete();
+        $this->reabrirSiYaNoEsBorrador($contrato);
+        $this->registrarContrato(
+            $contrato->fresh(),
+            $proveedor,
+            $request->user()?->id,
+            'archivo_quitar',
+            'Archivo quitado: '.$nombre
+        );
 
         $this->avisarModificacion(
             $contrato->fresh(['proyecto', 'empresaGenera', 'empresaCliente']),
@@ -546,13 +687,22 @@ class ProveedorContratoPiezaController extends Controller
             return $this->error('El contrato ya no admite editar archivos.', null, 422);
         }
 
-        $titulo = trim((string) $request->validated('titulo'));
-        $descripcion = trim((string) $request->validated('descripcion'));
+        $titulo = $this->capitalizarTitulo((string) $request->validated('titulo'));
+        $descripcion = $this->capitalizarTitulo((string) $request->validated('descripcion'));
 
+        $this->antesDeCambiar($contrato, $proveedor, $request->user()?->id);
         $archivo->update([
             'titulo' => $titulo !== '' ? $titulo : $archivo->nombre,
             'descripcion' => $descripcion !== '' ? $descripcion : null,
         ]);
+        $this->reabrirSiYaNoEsBorrador($contrato);
+        $this->registrarContrato(
+            $contrato->fresh(),
+            $proveedor,
+            $request->user()?->id,
+            'archivo_editar',
+            'Archivo actualizado: '.($titulo !== '' ? $titulo : $archivo->nombre)
+        );
 
         $this->avisarModificacion(
             $contrato->fresh(['proyecto', 'empresaGenera', 'empresaCliente']),
@@ -644,6 +794,7 @@ class ProveedorContratoPiezaController extends Controller
             return $this->error('El contrato no está pendiente de autorización.', null, 422);
         }
 
+        $this->antesDeCambiar($contrato, $proveedor, $request->user()?->id);
         $tipo->update([
             'estado_autorizacion' => $autoriza
                 ? ContratoPiezaTipo::AUTORIZACION_AUTORIZADO
@@ -654,6 +805,13 @@ class ProveedorContratoPiezaController extends Controller
         ]);
 
         $this->avisarSiContratoRespondido($contrato, $request->user()?->id);
+        $this->registrarContrato(
+            $contrato->fresh(),
+            $proveedor,
+            $request->user()?->id,
+            $autoriza ? 'concepto_autorizar' : 'concepto_rechazar',
+            ($autoriza ? 'Concepto autorizado: ' : 'Concepto rechazado: ').$tipo->nombre
+        );
 
         return $this->success(
             new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
@@ -689,6 +847,7 @@ class ProveedorContratoPiezaController extends Controller
             return $this->error('El contrato no está pendiente de autorización.', null, 422);
         }
 
+        $this->antesDeCambiar($contrato, $proveedor, $request->user()?->id);
         $archivo->update([
             'estado_autorizacion' => $autoriza
                 ? ArchivoContratoPieza::AUTORIZACION_AUTORIZADO
@@ -699,11 +858,79 @@ class ProveedorContratoPiezaController extends Controller
         ]);
 
         $this->avisarSiContratoRespondido($contrato, $request->user()?->id);
+        $this->registrarContrato(
+            $contrato->fresh(),
+            $proveedor,
+            $request->user()?->id,
+            $autoriza ? 'plano_autorizar' : 'plano_rechazar',
+            ($autoriza ? 'Plano autorizado: ' : 'Plano rechazado: ').($archivo->titulo ?: $archivo->nombre)
+        );
 
         return $this->success(
             new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
             $autoriza ? 'Plano autorizado.' : 'Plano rechazado.'
         );
+    }
+
+    private function antesDeCambiar(ContratoPieza $contrato, Proveedor $proveedor, ?int $userId): void
+    {
+        $this->bitacora->conservarSiNueva($contrato, (int) $proveedor->id, $userId);
+    }
+
+    private function registrarContrato(
+        ContratoPieza $contrato,
+        Proveedor $proveedor,
+        ?int $userId,
+        string $accion,
+        string $detalle
+    ): void {
+        $this->bitacora->version($contrato, $accion, (int) $proveedor->id, $userId);
+        $this->bitacora->accion(
+            (int) $contrato->proyecto_id,
+            (int) $proveedor->id,
+            $userId,
+            $accion,
+            $detalle,
+            (int) $contrato->id
+        );
+    }
+
+    private function reabrirSiYaNoEsBorrador(ContratoPieza $contrato): void
+    {
+        $contrato->refresh();
+        if ($contrato->estado === ContratoPieza::ESTADO_BORRADOR) {
+            return;
+        }
+
+        $this->generacion->reiniciarAutorizaciones($contrato);
+        $contrato->update(['estado' => ContratoPieza::ESTADO_REQUIERE_CAMBIOS]);
+    }
+
+    private function capitalizarTitulo(string $value): string
+    {
+        $value = trim(preg_replace('/\s+/u', ' ', $value) ?? '');
+        if ($value === '') {
+            return '';
+        }
+
+        return mb_convert_case(mb_strtolower($value, 'UTF-8'), MB_CASE_TITLE, 'UTF-8');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function accionResumen(ProyectoAccion $accion): array
+    {
+        return [
+            'id' => (int) $accion->id,
+            'accion' => $accion->accion,
+            'detalle' => $accion->detalle,
+            'created_at' => $accion->created_at?->format('Y-m-d H:i:s'),
+            'usuario' => $accion->usuario?->name,
+            'empresa' => $accion->empresa?->nombre_comercial ?: $accion->empresa?->razon_social,
+            'contrato_pieza_id' => $accion->contrato_pieza_id,
+            'pieza_terminada_id' => $accion->pieza_terminada_id,
+        ];
     }
 
     private function autorizarOperacion(Request $request, Proveedor $proveedor): ?JsonResponse
@@ -875,13 +1102,11 @@ class ProveedorContratoPiezaController extends Controller
             }
         }
 
-        $diasEntrega = isset($terminos['tiempo_entrega_dias']) ? (int) $terminos['tiempo_entrega_dias'] : 0;
         $diasGarantia = isset($terminos['garantia_dias']) ? (int) $terminos['garantia_dias'] : 0;
 
         $normalizado = [
             'activo' => true,
             'tiempo_entrega_activo' => (bool) ($terminos['tiempo_entrega_activo'] ?? false),
-            'tiempo_entrega_dias' => $diasEntrega > 0 ? $diasEntrega : null,
             'inicio_autorizacion_activo' => (bool) ($terminos['inicio_autorizacion_activo'] ?? false),
             'planos_activo' => (bool) ($terminos['planos_activo'] ?? false),
             'cambios_activo' => (bool) ($terminos['cambios_activo'] ?? false),

@@ -10,7 +10,7 @@
 
 ## Editar y borrar
 
-Genera o Cliente pueden editar el contrato en cualquier estado en que lo vean. Editar actualiza los conceptos y conserva los planos de los conceptos que siguen en el contrato. Si se quita un concepto, se quitan sus planos. Los planos generales anteriores y las fotos del contrato se conservan.
+Genera o Cliente pueden editar el contrato en cualquier estado en que lo vean. Antes de cambiar un contrato que todavía no tiene versiones, se guarda el estado previo. Después de cada alta, edición, envío, archivo o decisión se guarda una versión nueva. Editar actualiza los conceptos y conserva los planos de los conceptos que siguen en el contrato. Si el contrato ya no es borrador, el cambio lo pasa a `requiere_cambios` y las autorizaciones vigentes vuelven a pendiente; la versión anterior, con esas autorizaciones, sigue consultable. Si se quita un concepto, se quitan sus planos. Los planos generales anteriores y las fotos del contrato se conservan. Cada acción queda en el historial con el usuario y la empresa.
 
 Si el contrato ya no está en `borrador`, al guardar cambios, cargar, quitar o actualizar un archivo se avisa a gerente y supervisor de la otra empresa, salvo quien editó. El aviso abre `/pages/proveedor/proyectos/{proyectoId}?contratoId={contratoId}`. Un borrador no avisa al cliente, porque todavía no lo ve.
 

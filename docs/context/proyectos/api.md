@@ -16,6 +16,7 @@ Respuesta `ApiResponse`: `status`, `code`, `message`, `data`, `errors`.
 | `GET` | `/next-folio` | Preview del siguiente folio `PRY-###` de la empresa |
 | `POST` | `/` | Crear (+ participante creador `aceptado`; folio auto si no viene) |
 | `GET` | `/{proyecto}` | Detalle + empresas (logo de la empresa y datos de contacto) + conteos |
+| `GET` | `/{proyecto}/acciones` | Historial de acciones del proyecto, con usuario y empresa |
 | `PUT` | `/{proyecto}` | Editar configuración general |
 | `DELETE` | `/{proyecto}` | Dar de baja: solo la creadora; pasa a `cerrado` y deja de listarse |
 | `GET` | `/{proyecto}/empresas-para-invitar` | Buscar empresas candidatas (`search`, `per_page`) |

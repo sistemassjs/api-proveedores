@@ -12,12 +12,17 @@ use App\Models\ProyectoEmpresa;
 use App\Models\Proveedor;
 use App\Notifications\ControlCalidad\PiezaTerminadaNotification;
 use App\Support\ProyectoAviso;
+use App\Support\ProyectoBitacora;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class ProveedorProduccionController extends Controller
 {
+    public function __construct(
+        private readonly ProyectoBitacora $bitacora
+    ) {}
+
     public function index(Request $request, Proveedor $proveedor, Proyecto $proyecto): JsonResponse
     {
         if ($respuesta = $this->autorizarOperacion($request, $proveedor, $proyecto)) {
@@ -157,6 +162,15 @@ class ProveedorProduccionController extends Controller
             'proyecto:id,nombre',
             'contrato.empresaGenera:id,nombre_comercial',
         ]));
+        $this->bitacora->accion(
+            (int) $proyecto->id,
+            (int) $proveedor->id,
+            $request->user()?->id,
+            'pieza_registrar',
+            'Pieza terminada registrada',
+            (int) $contrato->id,
+            (int) $pieza->id
+        );
         $this->avisarCliente($pieza, $proveedor, $request->user()?->id);
 
         return $this->success(
