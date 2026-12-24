@@ -137,6 +137,6 @@ class ContratoPiezaModificadoNotification extends Notification implements Should
     private function urlDetalle(): string
     {
         return '/pages/proveedor/proyectos/'.$this->contrato->proyecto_id
-            .'?contratoId='.$this->contrato->id;
+            .'/contratos/'.$this->contrato->id;
     }
 }

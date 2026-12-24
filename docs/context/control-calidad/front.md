@@ -4,27 +4,30 @@ Las pantallas viven en `app-proveedores` (`contrato-pieza-proveedor/`; UI embebi
 
 Entrada canónica: menú **Proyectos** → detalle del proyecto → apartado **Contratos**. La producción se opera en el apartado **Producción** del mismo proyecto.
 
-Ruta canónica (hub): `/pages/proveedor/proyectos/:proyectoId`  
-Query embebidas:
+Cada apartado del proyecto tiene su ruta:
 
-| Query | Vista |
-|-------|--------|
-| _(ninguna)_ + módulo Contratos | Listado |
-| `?nuevoContrato=1` | Form alta |
-| `?editarContrato=:id` | Form edición |
-| `?contratoId=:id` | Detalle |
-| `?produccion=1` | Apartado Producción |
-| `?produccion=1&piezaId=:id` | Detalle de una pieza terminada |
+| Ruta | Vista |
+|------|--------|
+| `/pages/proveedor/proyectos/:proyectoId/configuracion` | Configuración |
+| `/pages/proveedor/proyectos/:proyectoId/empresas` | Empresas |
+| `/pages/proveedor/proyectos/:proyectoId/contratos` | Listado de contratos |
+| `/pages/proveedor/proyectos/:proyectoId/contratos/nuevo` | Alta de contrato |
+| `/pages/proveedor/proyectos/:proyectoId/contratos/:contratoId` | Detalle de contrato |
+| `/pages/proveedor/proyectos/:proyectoId/contratos/:contratoId/editar` | Edición de contrato |
+| `/pages/proveedor/proyectos/:proyectoId/produccion` | Producción |
+| `/pages/proveedor/proyectos/:proyectoId/produccion/registrar` | Registrar pieza |
+| `/pages/proveedor/proyectos/:proyectoId/produccion/:piezaId` | Pieza terminada |
+| `/pages/proveedor/proyectos/:proyectoId/control-de-calidad` | Control de calidad |
 
-Rutas legacy `/proyectos/:proyectoId/contratos/*` redirigen al hub con la query correspondiente.
+`/pages/proveedor/proyectos/:proyectoId` redirige a Contratos. Las URLs viejas con `?contratoId`, `?nuevoContrato`, `?editarContrato`, `?produccion` o `?piezaId` redirigen a la ruta de esa vista.
 
 Shell (`AppStateService`): `Proyectos: #id Nombre` + subtítulo del subdominio (`Contratos`, `Nuevo contrato`, `Editar contrato`, folio del detalle, etc.).
 
 Sub-header en escritorio: breadcrumb clicable `Proyectos › #id Nombre`. Proyectos vuelve al listado y el nombre del proyecto abre su Configuración. En el teléfono el subheader del proyecto muestra el atrás, las acciones y el tutorial. En el listado de Contratos, en Producción y en Control de calidad, el atrás vuelve al listado de proyectos. Del alta del contrato vuelve a Contratos; de la edición vuelve al detalle; del detalle vuelve a Contratos; de una pieza o del registro de pieza vuelve a Producción. Menú Empresas/Contratos/Producción en lateral (desktop) o tabs abajo (móvil).
 
-Deep-link de envío, respuesta y modificación del contrato: `/pages/proveedor/proyectos/{proyectoId}?contratoId={contratoId}`. Al abrirlo se cambia a la empresa del aviso.
+Deep-link de envío, respuesta y modificación del contrato: `/pages/proveedor/proyectos/{proyectoId}/contratos/{contratoId}`. Al abrirlo se cambia a la empresa del aviso.
 
-Deep-link pieza terminada: `/pages/proveedor/proyectos/{proyectoId}?produccion=1&piezaId={piezaId}`. El aviso llega al cliente cuando el fabricante registra la pieza.
+Deep-link pieza terminada: `/pages/proveedor/proyectos/{proyectoId}/produccion/{piezaId}`. El aviso llega al cliente cuando el fabricante registra la pieza.
 
 Ver también [proyectos/front.md](../proyectos/front.md). Implementación UI: chat/front aparte.
 
@@ -32,7 +35,7 @@ Ver también [proyectos/front.md](../proyectos/front.md). Implementación UI: ch
 
 Embebido en el panel del proyecto (junto a «En este proyecto»). Búsqueda y conteo. Botón **Nuevo contrato**. Un solo listado: une generados y recibidos del proyecto (sin filtro de segmento en UI).
 
-Cada tarjeta: folio `CTR-###`, nombre y estado. Si la empresa en sesión es Genera o Cliente del contrato, la tarjeta muestra **Editar** (`?editarContrato=:id`) en cualquier estado. El vacío ofrece crear el primero **en este proyecto**.
+Cada tarjeta: folio `CTR-###`, nombre y estado. Si la empresa en sesión es Genera o Cliente del contrato, la tarjeta muestra **Editar** (`/contratos/:contratoId/editar`) en cualquier estado. El vacío ofrece crear el primero **en este proyecto**.
 
 Filtro de estados (pills): **Todos**, **Enviado**, **Autorizado**, **Rechazado** (`requiere_cambios`), **Completado**. Escritorio: tabla con cabecera Contrato, Estado y Acciones. Móvil: cards. `borrador` sale en Todos, sin filtro propio.
 
@@ -61,11 +64,11 @@ El encabezado embebido declara **Contrato de fabricación de piezas**. Secciones
 
 Campos: **nombre**, **folio** (`CTR-###`, consecutivo por proyecto; preview `next-folio`), descripción, plazo y **ubicación del contrato**. El nombre, la descripción, el nombre del concepto, el título del anexo y las observaciones se capitalizan mientras se escriben. La clave, la unidad, el folio, el correo y el RFC no se capitalizan. En el formulario la ubicación se marca en el mapa, con altura visible de 320 px, o se escribe; la rueda y un dedo desplazan la página, y en el teléfono el mapa se mueve con dos dedos. Esa ubicación se guarda en el contrato y no cambia la del proyecto. El detalle la muestra en solo lectura, con el mapa a 140 px de alto. El mapa es Leaflet con teselas de OpenStreetMap. El UUID se genera y se guarda; no se muestra en la interfaz. Tipos: nombre, clave, cantidad + unidad y material. Especificaciones, acabado, otras características, control de calidad, planos y anexos del concepto son opcionales y van en **Avanzado**. Al elegir un plano, un anexo o una foto se abre el modal de título y descripción. El plazo de entrega es una sola fecha. Si los términos incluyen entrega, el modal de términos deja elegir esa misma fecha y la cláusula la usa.
 
-CTA **Nuevo contrato** abre el form embebido (`?nuevoContrato=1`). Editar (tarjeta del listado o icono del subheader del detalle) abre `?editarContrato=:id` para Genera o Cliente, en cualquier estado. El icono de editar del detalle está siempre en el subheader, a la izquierda del tutorial. Cancelar/guardar vuelve al listado o al detalle del mismo proyecto.
+CTA **Nuevo contrato** abre `/contratos/nuevo`. Editar (tarjeta del listado o icono del subheader del detalle) abre `/contratos/:contratoId/editar` para Genera o Cliente, en cualquier estado. El icono de editar del detalle está siempre en el subheader, a la izquierda del tutorial. Cancelar/guardar vuelve al listado o al detalle del mismo proyecto.
 
 ## Detalle
 
-Embebido en el mismo panel del proyecto (`?contratoId=:id`).
+Se abre en `/pages/proveedor/proyectos/:proyectoId/contratos/:contratoId`, dentro del mismo panel del proyecto.
 
 **Subheader del proyecto:** en escritorio, sin back y con breadcrumb clicable (`Proyectos › #id Nombre`). El nombre del proyecto abre su Configuración. En el teléfono solo quedan los botones de acción. **Editar** aparece siempre en el slot de acciones del subheader al abrir el detalle, sin importar el estado. **Descargar** baja el PDF A4 del contrato, con márgenes de 25 mm, encabezado, fichas de las empresas, conceptos, términos y pie. **Enviar** solo si Genera y el contrato está en `borrador` o `requiere_cambios`. **Eliminar** solo si Genera y el contrato está en `borrador`. **Aceptar** y **Rechazar** solo si Cliente y el contrato está en `enviado`.
 
@@ -75,7 +78,7 @@ Embebido en el mismo panel del proyecto (`?contratoId=:id`).
 
 **Card panel:** tabs **Resumen** (fichas Proveedor/Cliente) / **Conceptos** / **Términos** / **Anexos** / **Historial**. Historial queda al final. En Conceptos y Anexos se muestra quién autorizó o rechazó y la fecha. Historial lista las acciones con usuario y empresa, y permite abrir una versión anterior en solo lectura. La versión de aceptación se marca como **Sello de acuerdo** y se puede descargar. El detalle se sigue leyendo con esas pestañas y la cabecera del acuerdo. En Resumen, **Proveedor** y **Cliente** se muestran en fichas del mismo tamaño: rol, logo, nombre de la empresa y encargado si se incluyó. El logo siempre queda a la izquierda del nombre; si no hay logo, se ven las iniciales. En móvil esas fichas inician colapsadas, como en el formulario. Al abrirlas, los datos quedan en pestañas de carpeta, como en el modal: **Representante**, **Datos fiscales** y **Cuentas bancarias**. Representante va primero. Cada dato se muestra de forma compacta, con su etiqueta, icono y valor, sin cajas de captura, y cada dato queda debajo del anterior. En el teléfono la ficha conserva el mismo tamaño al cambiar entre Representante, Datos fiscales y Cuentas bancarias. Representante muestra el nombre, el cargo, el teléfono y el correo del encargado. Datos fiscales muestra la razón social y el RFC. Si esa empresa incluyó el documento fiscal, se ve el nombre del archivo y el botón Descargar. Cuentas bancarias muestra una sola cuenta como una tarjeta: logo original del banco, CLABE agrupada y titular. En el teléfono, la ficha abierta conserva un solo encabezado. El icono de editar solo aparece en la ficha de la empresa de la ruta y no cambia el tamaño de la card. Las gráficas de avance por concepto y por cantidad ya no están en Resumen. En Conceptos cada concepto es una tarjeta compacta: nombre, estado, clave, cantidad con su unidad, características de fabricación, control de calidad, planos y anexos. Los planos se pueden quitar aunque sea el último. Los anexos no se autorizan. Si falta una característica o una especificación, se indica. No hay barra de avance de producción. No hay lista de piezas ni pedido de plano por unidad. Cliente en `enviado`: ve el aviso **Este contrato espera tu decisión**, con **Aceptar contrato** y **Rechazar**. Aceptar autoriza los conceptos y planos pendientes y guarda el sello de acuerdo. Rechazar abre un modal con las notas **Los planos no coinciden con lo solicitado**, **Faltan especificaciones o medidas** y **Otros**. Otros pide el texto. La misma nota se usa al rechazar un concepto o un plano. También puede autorizar o rechazar cada plano y cada concepto por separado. **Términos** muestra las cláusulas activas; si no hay, indica que no hay términos. Si la empresa de la ruta todavía no completó sus datos, el detalle lo pide en la ficha de esa empresa, en Resumen. **Editar** abre el mismo modal de edición: el encabezado muestra el logo y el nombre de la empresa, y las pestañas de carpeta quedan bajo el encabezado, en este orden: **Representante**, **Datos fiscales** y **Cuentas bancarias**. Representante va primero y cada pestaña muestra sus campos de captura. Los datos fiscales se pueden capturar y se puede subir el documento; no se validan. Solo se puede elegir una cuenta del perfil, o capturar los datos bancarios sin validarlos. Si al guardar faltan datos, el aviso queda dentro del modal, bajo el control correspondiente, con borde rojo y un brinco. Después de guardar, la ficha se puede volver a editar. En Resumen, el encargado, los datos fiscales y las cuentas que cada empresa decidió incluir se ven en la ficha de esa empresa. El RFC de la otra empresa solo aparece si esa empresa lo incluyó. El cliente no puede aceptar mientras esa elección siga pendiente.
 
-Deep-link y rutas legacy `…/contratos/detalle/:id` abren el hub con `?contratoId=:id`.
+Las rutas legacy `…/contratos/detalle/:id` y `…/contratos/editar/:id` redirigen a `/contratos/:contratoId` y `/contratos/:contratoId/editar`.
 
 Suscripciones con `takeUntil(destroy$)`. Carga del listado, formulario y detalle con skeleton de la misma composición, sin spinner de página. Guardar, enviar, eliminar, autorizar, rechazar y quitar archivos o conceptos piden confirmación; tras confirmar se muestra loading de la acción. Las confirmaciones usan el modal estándar de la app. El rechazo de un concepto o de un plano usa el modal de notas de rechazo. Los avisos de éxito, error o validación usan el modal de información, con el botón Aceptar. Las advertencias de datos del modal de la empresa aparecen bajo el control dentro de ese modal.
 

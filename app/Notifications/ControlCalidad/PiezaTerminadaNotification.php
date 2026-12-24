@@ -155,6 +155,6 @@ class PiezaTerminadaNotification extends Notification implements ShouldBroadcast
     private function urlReporte(): string
     {
         return '/pages/proveedor/proyectos/'.$this->pieza->proyecto_id
-            .'?produccion=1&piezaId='.$this->pieza->id;
+            .'/produccion/'.$this->pieza->id;
     }
 }

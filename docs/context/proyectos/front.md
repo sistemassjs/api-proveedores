@@ -2,7 +2,20 @@
 
 Pantallas previstas en `app-proveedores` (feature `proyecto-proveedor/`).
 
-Ruta: `/pages/proveedor/proyectos/`.
+Ruta del listado: `/pages/proveedor/proyectos/`.
+
+Cada apartado del proyecto tiene su propia ruta:
+
+| Apartado | Ruta |
+|----------|------|
+| Configuración | `/pages/proveedor/proyectos/{id}/configuracion` |
+| Empresas | `/pages/proveedor/proyectos/{id}/empresas` |
+| Contratos | `/pages/proveedor/proyectos/{id}/contratos` |
+| Contrato | `/pages/proveedor/proyectos/{id}/contratos/{id_contrato}` |
+| Producción | `/pages/proveedor/proyectos/{id}/produccion` |
+| Control de calidad | `/pages/proveedor/proyectos/{id}/control-de-calidad` |
+
+`/pages/proveedor/proyectos/{id}` redirige a Contratos.
 
 Menú **Proyectos** (gerente / supervisor). Entrada principal a contratos y producción.
 
@@ -74,6 +87,6 @@ Driver.js, `guideKey` en `app-sub-header`, **un paso por elemento / acción**; o
 
 ## Contratos
 
-Listado, alta, edición y detalle **embebidos** en el detalle del proyecto. Rutas legacy redirigen al hub.
+Listado, alta, edición y detalle viven en rutas propias bajo `/pages/proveedor/proyectos/{id}/contratos`. El menú del proyecto se mantiene en esas vistas.
 
 Detalle en [control-calidad/front.md](../control-calidad/front.md).

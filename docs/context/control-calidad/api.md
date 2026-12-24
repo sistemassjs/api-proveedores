@@ -143,4 +143,4 @@ Se registra sobre un contrato visible de ese proyecto, en cualquier estado. La e
 
 La foto es JPG, PNG o WEBP, máximo 10 MB. Se guarda en disco `public`, carpeta `control-calidad/produccion/{proyecto}/{pieza}`.
 
-Si registra el fabricante y el contrato ya no es `borrador`, se avisa al gerente y al supervisor activos de la empresa cliente, en Gestión Plus, excepto el usuario que registró. El reporte va del fabricante al cliente que contrata. En un `borrador` no se avisa. El enlace abre `/pages/proveedor/proyectos/{proyectoId}?produccion=1&piezaId={piezaId}`. Tipo de aviso: `pieza-terminada`. El aviso lleva `proveedor_id` del cliente.
+Si registra el fabricante y el contrato ya no es `borrador`, se avisa al gerente y al supervisor activos de la empresa cliente, en Gestión Plus, excepto el usuario que registró. El reporte va del fabricante al cliente que contrata. En un `borrador` no se avisa. El enlace abre `/pages/proveedor/proyectos/{proyectoId}/produccion/{piezaId}`. Tipo de aviso: `pieza-terminada`. El aviso lleva `proveedor_id` del cliente.

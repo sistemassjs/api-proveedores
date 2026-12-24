@@ -156,6 +156,6 @@ class ContratoPiezaRespuestaNotification extends Notification implements ShouldB
     private function urlDetalle(): string
     {
         return '/pages/proveedor/proyectos/'.$this->contrato->proyecto_id
-            .'?contratoId='.$this->contrato->id;
+            .'/contratos/'.$this->contrato->id;
     }
 }

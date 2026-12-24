@@ -124,6 +124,6 @@ class ContratoPiezaEnviadoNotification extends Notification implements ShouldBro
     {
         $proyectoId = (int) $this->contrato->proyecto_id;
 
-        return '/pages/proveedor/proyectos/'.$proyectoId.'?contratoId='.$this->contrato->id;
+        return '/pages/proveedor/proyectos/'.$proyectoId.'/contratos/'.$this->contrato->id;
     }
 }
