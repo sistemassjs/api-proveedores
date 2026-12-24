@@ -71,6 +71,8 @@ class ProyectoBitacora
         return [
             'folio' => (int) $contrato->folio,
             'folio_etiqueta' => $contrato->folioEtiqueta(),
+            'folio_interno_genera' => $contrato->folio_interno_genera,
+            'folio_interno_cliente' => $contrato->folio_interno_cliente,
             'nombre' => $contrato->nombre,
             'descripcion' => $contrato->descripcion,
             'plazo_estimado' => $contrato->plazo_estimado?->format('Y-m-d'),

@@ -186,11 +186,13 @@ class ProveedorProyectoController extends Controller
             'clave' => $datos['clave'] ?? null,
             'descripcion' => $datos['descripcion'] ?? null,
             'notas_internas' => $datos['notas_internas'] ?? null,
-            'plazo_estimado' => $datos['plazo_estimado'] ?? null,
             'fecha_inicio' => $datos['fecha_inicio'] ?? null,
             'direccion_obra' => $datos['direccion_obra'] ?? null,
             'estado' => $datos['estado'] ?? $proyecto->estado,
         ];
+        if (array_key_exists('plazo_estimado', $datos)) {
+            $payload['plazo_estimado'] = $datos['plazo_estimado'];
+        }
 
         if (array_key_exists('direccion_obra_lat', $datos) || array_key_exists('direccion_obra_lng', $datos)) {
             $payload['direccion_obra_lat'] = $datos['direccion_obra_lat'] ?? null;

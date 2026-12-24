@@ -31,6 +31,8 @@ class ContratoPieza extends BaseModel
         'uuid',
         'nombre',
         'folio',
+        'folio_interno_genera',
+        'folio_interno_cliente',
         'proyecto_id',
         'empresa_genera_id',
         'empresa_cliente_id',

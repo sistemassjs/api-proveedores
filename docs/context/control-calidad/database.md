@@ -1,6 +1,6 @@
 # Control de calidad — Base de datos
 
-Migración: `2026_12_12_144945_create_contratos_pieza_tables`. Especificaciones y planos del concepto: `2026_12_21_164012_add_especificaciones_y_planos_concepto_to_contratos`. Piezas terminadas: `2026_12_22_100547_create_piezas_terminadas_table`. Datos de las partes: `2026_12_23_102415_add_datos_partes_to_contratos_pieza_table`. Características de fabricación: `2026_12_23_125114_add_caracteristicas_fabricacion_to_contrato_pieza_tipos_table`.
+Migración: `2026_12_12_144945_create_contratos_pieza_tables`. Especificaciones y planos del concepto: `2026_12_21_164012_add_especificaciones_y_planos_concepto_to_contratos`. Piezas terminadas: `2026_12_22_100547_create_piezas_terminadas_table`. Datos de las partes: `2026_12_23_102415_add_datos_partes_to_contratos_pieza_table`. Características de fabricación: `2026_12_23_125114_add_caracteristicas_fabricacion_to_contrato_pieza_tipos_table`. Folio interno por empresa: `2026_12_23_185330_add_folio_interno_to_contratos_pieza_table`.
 
 ## Models / tablas
 
@@ -27,6 +27,8 @@ Contenedor: [proyectos/database.md](../proyectos/database.md).
 | `uuid` | UUID único (se genera al crear) |
 | `nombre` | Nombre con el que se identifica el contrato |
 | `folio` | Consecutivo entero por `proyecto_id` (único compuesto). Etiqueta API `CTR-001` |
+| `folio_interno_genera` | Folio interno opcional de la empresa fabricante, máx. 40. No sustituye `folio` |
+| `folio_interno_cliente` | Folio interno opcional de la empresa cliente, máx. 40. No sustituye `folio` |
 | `empresa_cliente_id` | FK `proveedores`. Otra empresa. `restrictOnDelete` |
 | `descripcion` | Texto, nullable |
 | `direccion` | Ubicación propia del contrato. Nullable, máx. 500. No modifica la del proyecto |

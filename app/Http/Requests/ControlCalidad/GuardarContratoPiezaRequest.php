@@ -30,6 +30,13 @@ class GuardarContratoPiezaRequest extends FormRequest
             ]);
         }
 
+        if ($this->exists('folio_interno')) {
+            $folioInterno = trim((string) $this->input('folio_interno'));
+            $this->merge([
+                'folio_interno' => $folioInterno !== '' ? $folioInterno : null,
+            ]);
+        }
+
         if ($this->filled('direccion')) {
             $this->merge([
                 'direccion' => trim((string) $this->input('direccion')),
@@ -119,6 +126,7 @@ class GuardarContratoPiezaRequest extends FormRequest
                 Rule::unique('contratos_pieza', 'uuid')->ignore($contratoId > 0 ? $contratoId : null),
             ],
             'nombre' => ['required', 'string', 'max:160'],
+            'folio_interno' => ['nullable', 'string', 'max:40'],
             'descripcion' => ['nullable', 'string', 'max:2000'],
             'direccion' => ['nullable', 'string', 'max:500'],
             'direccion_lat' => ['nullable', 'numeric', 'between:-90,90'],
@@ -153,7 +161,7 @@ class GuardarContratoPiezaRequest extends FormRequest
             'datos_parte.usar_encargado' => ['nullable', 'boolean'],
             'datos_parte.usar_cuentas' => ['nullable', 'boolean'],
             'datos_parte.tarjeta_id' => ['nullable', 'integer'],
-            'datos_parte.cuenta_ids' => ['nullable', 'array'],
+            'datos_parte.cuenta_ids' => ['nullable', 'array', 'max:1'],
             'datos_parte.cuenta_ids.*' => ['integer'],
             'datos_parte.encargado' => ['nullable', 'array'],
             'datos_parte.encargado.nombre' => ['nullable', 'string', 'max:150'],
@@ -161,14 +169,14 @@ class GuardarContratoPiezaRequest extends FormRequest
             'datos_parte.encargado.telefono' => ['nullable', 'string', 'max:40'],
             'datos_parte.encargado.correo' => ['nullable', 'string', 'max:150'],
             'datos_parte.fiscal' => ['nullable', 'array'],
-            'datos_parte.fiscal.rfc' => ['nullable', 'string', 'max:13'],
+            'datos_parte.fiscal.rfc' => ['nullable', 'string', 'max:20'],
             'datos_parte.fiscal.razon_social' => ['nullable', 'string', 'max:200'],
             'datos_parte.fiscal.regimen' => ['nullable', 'string', 'max:160'],
             'datos_parte.fiscal.direccion' => ['nullable', 'string', 'max:300'],
-            'datos_parte.cuentas' => ['nullable', 'array', 'max:4'],
+            'datos_parte.cuentas' => ['nullable', 'array', 'max:1'],
             'datos_parte.cuentas.*.banco' => ['nullable', 'string', 'max:120'],
             'datos_parte.cuentas.*.titular' => ['nullable', 'string', 'max:160'],
-            'datos_parte.cuentas.*.clabe' => ['nullable', 'string', 'max:18'],
+            'datos_parte.cuentas.*.clabe' => ['nullable', 'string', 'max:30'],
             'datos_parte.cuentas.*.cuenta' => ['nullable', 'string', 'max:30'],
             'datos_parte.cuentas.*.alias' => ['nullable', 'string', 'max:80'],
             'tipos' => ['required', 'array', 'min:1'],
@@ -223,6 +231,20 @@ class GuardarContratoPiezaRequest extends FormRequest
                 }
             }
 
+            $idsCuenta = array_values(array_filter(array_map('intval', (array) $this->input('datos_parte.cuenta_ids', []))));
+            $cuentasManuales = array_values(array_filter(
+                (array) $this->input('datos_parte.cuentas', []),
+                fn ($cuenta) => is_array($cuenta) && (
+                    trim((string) ($cuenta['banco'] ?? '')) !== ''
+                    || trim((string) ($cuenta['titular'] ?? '')) !== ''
+                    || trim((string) ($cuenta['clabe'] ?? '')) !== ''
+                    || trim((string) ($cuenta['cuenta'] ?? '')) !== ''
+                )
+            ));
+            if (count($idsCuenta) + count($cuentasManuales) > 1) {
+                $validator->errors()->add('datos_parte.cuenta_ids', 'Solo se puede incluir una cuenta bancaria.');
+            }
+
             $clienteId = (int) $this->input('empresa_cliente_id');
             if ($clienteId > 0 && ! Proveedor::query()->whereKey($clienteId)->exists()) {
                 $validator->errors()->add('empresa_cliente_id', 'La empresa cliente no está disponible.');
@@ -255,6 +277,7 @@ class GuardarContratoPiezaRequest extends FormRequest
             'uuid.unique' => 'El identificador del contrato ya existe.',
             'nombre.required' => 'El nombre del contrato es obligatorio.',
             'nombre.max' => 'El nombre del contrato no debe exceder 160 caracteres.',
+            'folio_interno.max' => 'El folio interno admite como máximo 40 caracteres.',
             'empresa_cliente_id.required' => 'La empresa cliente es obligatoria.',
             'empresa_cliente_id.exists' => 'La empresa cliente no existe o es la misma que genera el contrato.',
             'tipos.required' => 'Agrega al menos un concepto.',

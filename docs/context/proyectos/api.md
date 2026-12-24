@@ -56,7 +56,6 @@ Tablero, piezas terminadas y registro de pieza. Detalle en [control-calidad/api.
   "descripcion": null,
   "notas_internas": null,
   "fecha_inicio": "2026-01-15",
-  "plazo_estimado": "2026-12-31",
   "direccion_obra": "Calle Ejemplo 123, Los Mochis",
   "direccion_obra_lat": 25.7905,
   "direccion_obra_lng": -108.9859,

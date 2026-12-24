@@ -20,6 +20,9 @@ class ContratoPiezaResource extends JsonResource
             'nombre' => $this->nombre,
             'folio' => (int) $this->folio,
             'folio_etiqueta' => $this->folioEtiqueta(),
+            'folio_interno_genera' => $this->folio_interno_genera,
+            'folio_interno_cliente' => $this->folio_interno_cliente,
+            'folio_interno' => $this->folioInternoDe($request),
             'proyecto_id' => (int) $this->proyecto_id,
             // Compat listado: nombre del proyecto (antes era string en la columna).
             'proyecto' => $this->whenLoaded('proyecto', fn () => $this->proyecto?->nombre, $this->proyecto?->nombre),
@@ -82,6 +85,25 @@ class ContratoPiezaResource extends JsonResource
                 );
             }),
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function folioInternoDe(Request $request): ?string
+    {
+        $proveedor = $request->route('proveedor');
+        if (! $proveedor instanceof \App\Models\Proveedor) {
+            return null;
+        }
+        if ((int) $this->empresa_genera_id === (int) $proveedor->id) {
+            return $this->folio_interno_genera;
+        }
+        if ((int) $this->empresa_cliente_id === (int) $proveedor->id) {
+            return $this->folio_interno_cliente;
+        }
+
+        return null;
     }
 
     /**

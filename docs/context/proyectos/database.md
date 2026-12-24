@@ -19,8 +19,8 @@
 | `descripcion` | Nullable, text |
 | `notas_internas` | Nullable, text. Notas del equipo (no sustituyen descripción) |
 | `estado` | `activo` \| `cerrado` (default `activo`). `cerrado` es la baja: el listado operativo no lo muestra |
-| `plazo_estimado` | Fecha, nullable |
-| `fecha_inicio` | Fecha, nullable |
+| `plazo_estimado` | Fecha, nullable. La UI de alta y configuración ya no pide este campo |
+| `fecha_inicio` | Fecha, nullable. Inicio del proyecto; distinta de las fechas del contrato |
 | `direccion_obra` | Nullable, máx. 500 |
 | `direccion_obra_lat` | Nullable, decimal 10,7. Latitud del punto de obra |
 | `direccion_obra_lng` | Nullable, decimal 10,7. Longitud del punto de obra |

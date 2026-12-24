@@ -8,7 +8,7 @@ Centralizar lo relacionado a un encargo. En el MVP:
 
 | Apartado | Estado |
 |----------|--------|
-| Configuración general | Folio, clave, nombre, obra, plazos, estado, notas |
+| Configuración general | Folio, clave, nombre, fecha de inicio, obra, estado, notas |
 | Contratos (+ QC: cantidad, planos y especificaciones) | **Obligatorio dentro del proyecto** |
 | Producción (UI) | Avance de contratos visibles, pieza terminada y sección de control de calidad |
 | Presupuestos | Placeholder / sin FK fina |

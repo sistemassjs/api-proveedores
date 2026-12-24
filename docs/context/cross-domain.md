@@ -17,7 +17,7 @@ Los dominios de negocio son **aislados**. Este archivo lista solo lo que existe 
 | SP → Catálogo | **No** | Endpoints de productos bajo `construcc/…` son otro dominio, mismo archivo de rutas |
 | Cualquiera → Plataforma | **Sí** | Auth, `proveedor_id`, roles/usuarios (core), storage, notificaciones infra |
 | Control de calidad → Catálogo / SP / Presupuestos / Cotizaciones | **No** | Contratos propios. Sin FK a productos, SP, presupuestos ni cotizaciones |
-| Control de calidad → Plataforma | **Sí** | `proveedores` (empresa que genera y empresa cliente), `users`, storage, aviso app `gestion`. Lectura de la constancia fiscal, las cuentas bancarias y las tarjetas de presentación de la empresa de la ruta. Esa empresa puede elegir las cuentas del perfil o ingresar el encargado. Los datos fiscales y las cuentas salen del perfil y no se capturan en el contrato. El snapshot queda en el contrato. No abre un presupuesto |
+| Control de calidad → Plataforma | **Sí** | `proveedores` (empresa que genera y empresa cliente), `users`, storage, aviso app `gestion`. Lectura de la constancia fiscal, las cuentas bancarias y las tarjetas de presentación de la empresa de la ruta. Esa empresa puede capturar el encargado, los datos fiscales con su documento y las cuentas; el contrato no valida esos datos. El snapshot queda en el contrato. No abre un presupuesto |
 | Proyectos → Control de calidad / contratos | **Sí (contenedor)** | Contrato exige `proyecto_id`. Solo existen dentro del proyecto. Ver [proyectos/](./proyectos/) |
 | Proyectos → Presupuestos / SPP | **No (v1)** | Apartados UI previstos; sin FK ni conversión |
 | Proyectos → Plataforma | **Sí** | `proveedores` (creador + invitados), `users`, notificaciones app `gestion` |

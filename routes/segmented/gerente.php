@@ -573,6 +573,8 @@ Route::prefix('proveedores')
                         Route::delete('/{contrato}', [ProveedorContratoPiezaController::class, 'destroy']);
                         Route::post('/{contrato}/enviar', [ProveedorContratoPiezaController::class, 'enviar']);
                         Route::post('/{contrato}/datos-parte', [ProveedorContratoPiezaController::class, 'guardarDatosParte']);
+                        Route::post('/{contrato}/datos-parte/constancia', [ProveedorContratoPiezaController::class, 'storeConstanciaDatosParte']);
+                        Route::get('/{contrato}/datos-parte/constancia', [ProveedorContratoPiezaController::class, 'descargarConstanciaDatosParte']);
                         Route::post('/{contrato}/aceptar', [ProveedorContratoPiezaController::class, 'aceptar']);
                         Route::post('/{contrato}/rechazar', [ProveedorContratoPiezaController::class, 'rechazar']);
                         Route::post('/{contrato}/archivos', [ProveedorContratoPiezaController::class, 'storeArchivo']);

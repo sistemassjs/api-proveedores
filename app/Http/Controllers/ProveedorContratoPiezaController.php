@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\UserRoleEnumerate;
 use App\Http\Requests\ControlCalidad\GuardarContratoPiezaRequest;
 use App\Http\Requests\ControlCalidad\GuardarDatosParteContratoRequest;
+use App\Http\Requests\ControlCalidad\StoreConstanciaDatosParteRequest;
 use App\Http\Requests\ControlCalidad\RechazarContratoPiezaRequest;
 use App\Http\Requests\ControlCalidad\StoreArchivoContratoPiezaRequest;
 use App\Http\Requests\ControlCalidad\StoreArchivoPiezaContratoRequest;
@@ -212,6 +213,7 @@ class ProveedorContratoPiezaController extends Controller
                 'uuid' => $datos['uuid'] ?? (string) \Illuminate\Support\Str::uuid(),
                 'nombre' => $datos['nombre'],
                 'folio' => ContratoPieza::siguienteFolio((int) $proyecto->id),
+                'folio_interno_genera' => $datos['folio_interno'] ?? null,
                 'empresa_genera_id' => $proveedor->id,
                 'empresa_cliente_id' => (int) $datos['empresa_cliente_id'],
                 'proyecto_id' => $proyecto->id,
@@ -289,6 +291,112 @@ class ProveedorContratoPiezaController extends Controller
             new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
             'Datos de la empresa guardados en el contrato.'
         );
+    }
+
+    public function storeConstanciaDatosParte(
+        StoreConstanciaDatosParteRequest $request,
+        Proveedor $proveedor,
+        Proyecto $proyecto,
+        ContratoPieza $contrato
+    ): JsonResponse {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->visiblePara($proveedor, $contrato)) {
+            return $respuesta;
+        }
+
+        $clave = $this->datosParte->clave($contrato, $proveedor);
+        if (! $clave) {
+            return $this->error('Solo la empresa del contrato puede subir este documento.', null, 403);
+        }
+
+        $archivo = $request->file('archivo');
+        $ruta = $archivo->store('control-calidad/contratos/'.$contrato->id.'/constancias', 'public');
+        $datos = is_array($contrato->datos_partes) ? $contrato->datos_partes : [];
+        $parte = is_array($datos[$clave] ?? null) ? $datos[$clave] : [
+            'usar_constancia' => true,
+            'usar_encargado' => false,
+            'usar_cuentas' => false,
+            'tarjeta_id' => null,
+            'fiscal' => null,
+            'representante' => null,
+            'cuentas' => [],
+        ];
+        $fiscal = is_array($parte['fiscal'] ?? null) ? $parte['fiscal'] : [
+            'rfc' => null,
+            'razon_social' => null,
+            'regimen' => null,
+            'direccion' => null,
+        ];
+        $rutaPrevia = trim((string) ($fiscal['constancia_ruta'] ?? ''));
+        if ($rutaPrevia !== '') {
+            Storage::disk('public')->delete($rutaPrevia);
+        }
+        $fiscal['constancia_ruta'] = $ruta;
+        $fiscal['constancia_nombre'] = $archivo->getClientOriginalName();
+        $parte['usar_constancia'] = true;
+        $parte['fiscal'] = $fiscal;
+        $datos[$clave] = $parte;
+        $contrato->update(['datos_partes' => $datos]);
+        $this->registrarContrato(
+            $contrato->fresh(),
+            $proveedor,
+            $request->user()?->id,
+            'contrato_datos_parte',
+            'Documento fiscal actualizado en el contrato'
+        );
+
+        return $this->success(
+            new ContratoPiezaResource($contrato->fresh(ContratoPieza::eagerLodable())),
+            'Documento fiscal guardado en el contrato.'
+        );
+    }
+
+    public function descargarConstanciaDatosParte(
+        Request $request,
+        Proveedor $proveedor,
+        Proyecto $proyecto,
+        ContratoPieza $contrato
+    ) {
+        if ($respuesta = $this->autorizarOperacion($request, $proveedor)) {
+            return $respuesta;
+        }
+
+        if ($respuesta = $this->visiblePara($proveedor, $contrato)) {
+            return $respuesta;
+        }
+
+        $clavePedida = (string) $request->query('parte', '');
+        $clavePropia = $this->datosParte->clave($contrato, $proveedor);
+        $clave = in_array($clavePedida, ['genera', 'cliente'], true) ? $clavePedida : $clavePropia;
+        if (! $clave) {
+            return $this->error('No hay documento fiscal en este contrato.', null, 404);
+        }
+
+        $datos = is_array($contrato->datos_partes) ? $contrato->datos_partes : [];
+        $parte = is_array($datos[$clave] ?? null) ? $datos[$clave] : [];
+        $propia = $clavePropia === $clave;
+        if (! $propia && empty($parte['usar_constancia'])) {
+            return $this->error('Esa empresa no incluyó el documento fiscal.', null, 403);
+        }
+
+        $ruta = is_array($parte['fiscal'] ?? null) ? trim((string) ($parte['fiscal']['constancia_ruta'] ?? '')) : '';
+        $nombre = is_array($parte['fiscal'] ?? null)
+            ? (trim((string) ($parte['fiscal']['constancia_nombre'] ?? '')) ?: 'constancia_fiscal.pdf')
+            : 'constancia_fiscal.pdf';
+        if ($ruta === '' && $propia && trim((string) $proveedor->constancia_fiscal) !== '') {
+            $ruta = (string) $proveedor->constancia_fiscal;
+            $nombre = 'constancia_fiscal.pdf';
+        }
+        if ($ruta === '' || ! Storage::disk('public')->exists($ruta)) {
+            return $this->error('El documento fiscal no está disponible.', null, 404);
+        }
+
+        return response()->file(Storage::disk('public')->path($ruta), [
+            'Content-Disposition' => 'inline; filename="'.$nombre.'"',
+        ]);
     }
 
     public function historial(Request $request, Proveedor $proveedor, Proyecto $proyecto, ContratoPieza $contrato): JsonResponse
@@ -479,6 +587,13 @@ class ProveedorContratoPiezaController extends Controller
             ];
             if (! empty($datos['uuid']) && empty($contrato->uuid)) {
                 $payload['uuid'] = $datos['uuid'];
+            }
+            if (array_key_exists('folio_interno', $datos)) {
+                if ((int) $contrato->empresa_genera_id === (int) $proveedor->id) {
+                    $payload['folio_interno_genera'] = $datos['folio_interno'];
+                } elseif ((int) $contrato->empresa_cliente_id === (int) $proveedor->id) {
+                    $payload['folio_interno_cliente'] = $datos['folio_interno'];
+                }
             }
             $contrato->update($payload);
             if (isset($datos['datos_parte']) && is_array($datos['datos_parte'])) {
@@ -1342,7 +1457,16 @@ class ProveedorContratoPiezaController extends Controller
         }
 
         $datos = is_array($contrato->datos_partes) ? $contrato->datos_partes : [];
-        $datos[$clave] = $this->datosParte->decision($proveedor, $decision);
+        $previo = is_array($datos[$clave] ?? null) ? $datos[$clave] : [];
+        $nuevo = $this->datosParte->decision($proveedor, $decision);
+        $rutaPrevia = is_array($previo['fiscal'] ?? null) ? trim((string) ($previo['fiscal']['constancia_ruta'] ?? '')) : '';
+        if ($rutaPrevia !== '' && is_array($nuevo['fiscal'] ?? null)) {
+            $nuevo['fiscal']['constancia_ruta'] = $rutaPrevia;
+            $nuevo['fiscal']['constancia_nombre'] = $previo['fiscal']['constancia_nombre'] ?? null;
+        } elseif ($rutaPrevia !== '' && empty($nuevo['usar_constancia'])) {
+            Storage::disk('public')->delete($rutaPrevia);
+        }
+        $datos[$clave] = $nuevo;
         $contrato->update(['datos_partes' => $datos]);
     }
 

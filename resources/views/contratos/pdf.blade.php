@@ -502,7 +502,7 @@
     <table class="partes">
         <tr>
             <td>
-                <p class="card-title">Fabricante</p>
+                <p class="card-title">Proveedor</p>
                 <p class="party-name">{{ $fabricante['nombre'] }}</p>
                 @foreach ($fabricante['lineas'] as $linea)
                     <p class="party-line">{{ $linea }}</p>
@@ -669,7 +669,7 @@
 
     @if (!empty($partesDatos['genera']['usar_constancia']) || !empty($partesDatos['cliente']['usar_constancia']) || !empty($partesDatos['genera']['usar_cuentas']) || !empty($partesDatos['cliente']['usar_cuentas']) || !empty($partesDatos['genera']['usar_encargado']) || !empty($partesDatos['cliente']['usar_encargado']))
         <div class="section-title">Datos de las empresas</div>
-        @foreach (['genera' => 'Fabricante', 'cliente' => 'Cliente'] as $clave => $rol)
+        @foreach (['genera' => 'Proveedor', 'cliente' => 'Cliente'] as $clave => $rol)
             @php $parte = $partesDatos[$clave] ?? null; @endphp
             @if (is_array($parte) && (!empty($parte['usar_constancia']) || !empty($parte['usar_cuentas']) || !empty($parte['usar_encargado'])))
                 <div class="bloque">
@@ -711,7 +711,7 @@
     <table class="firmas">
         <tr>
             <td>
-                <p class="firma-rol">Fabricante</p>
+                <p class="firma-rol">Proveedor</p>
                 <div class="firma-linea">
                     <p class="firma-nombre">{{ $fabricante['contacto_nombre'] !== '' ? $fabricante['contacto_nombre'] : $fabricante['nombre'] }}</p>
                     <p class="firma-cargo">{{ $fabricante['contacto_cargo'] !== '' ? $fabricante['contacto_cargo'] : $fabricante['nombre'] }}</p>

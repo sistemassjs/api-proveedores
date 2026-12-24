@@ -7,6 +7,7 @@ use App\Models\ConfigEmisorReceptorPresupuesto;
 use App\Models\ContratoPieza;
 use App\Models\CuentaBancaria;
 use App\Models\Proveedor;
+use App\Support\PublicStorageUrl;
 
 class ContratoPiezaDatosParte
 {
@@ -56,7 +57,8 @@ class ContratoPiezaDatosParte
 
         $fiscal = null;
         if (! empty($decision['usar_constancia'])) {
-            $fiscal = $this->fiscalExistente($vista['fiscal']);
+            $enviado = is_array($decision['fiscal'] ?? null) ? $decision['fiscal'] : null;
+            $fiscal = $this->fiscalExistente($enviado) ?? $this->fiscalExistente($vista['fiscal']);
         }
 
         $ids = array_map('intval', (array) ($decision['cuenta_ids'] ?? []));
@@ -70,7 +72,7 @@ class ContratoPiezaDatosParte
                 $cuentas[] = $manual;
             }
         }
-        $cuentas = array_slice($cuentas, 0, 6);
+        $cuentas = array_slice($cuentas, 0, 1);
 
         return [
             'usar_constancia' => $fiscal !== null,
@@ -119,11 +121,28 @@ class ContratoPiezaDatosParte
             $propia = $viewer && (int) $viewer->id === $empresaId;
             $incluido = ! empty($parte['usar_constancia']) || ! empty($parte['usar_cuentas']) || ! empty($parte['usar_encargado']);
             if ($propia || $incluido) {
-                $salida[$clave] = $parte;
+                $salida[$clave] = $this->parteVisible($parte);
             }
         }
 
         return $salida;
+    }
+
+    /**
+     * @param  array<string, mixed>  $parte
+     * @return array<string, mixed>
+     */
+    private function parteVisible(array $parte): array
+    {
+        if (! is_array($parte['fiscal'] ?? null)) {
+            return $parte;
+        }
+        $ruta = trim((string) ($parte['fiscal']['constancia_ruta'] ?? ''));
+        unset($parte['fiscal']['constancia_ruta']);
+        $parte['fiscal']['constancia_url'] = $ruta !== '' ? PublicStorageUrl::make($ruta) : null;
+        $parte['fiscal']['tiene_constancia'] = $ruta !== '';
+
+        return $parte;
     }
 
     public function clave(ContratoPieza $contrato, Proveedor $empresa): ?string
@@ -169,12 +188,20 @@ class ContratoPiezaDatosParte
             return null;
         }
         $salida = [
-            'rfc' => $this->texto($fiscal['rfc'] ?? null, 13, true),
+            'rfc' => $this->texto($fiscal['rfc'] ?? null, 20, true),
             'razon_social' => $this->texto($fiscal['razon_social'] ?? null, 200),
             'regimen' => $this->texto($fiscal['regimen'] ?? null, 160),
             'direccion' => $this->texto($fiscal['direccion'] ?? null, 300),
+            'constancia_ruta' => $this->texto($fiscal['constancia_ruta'] ?? null, 255),
+            'constancia_nombre' => $this->texto($fiscal['constancia_nombre'] ?? null, 160),
         ];
-        if ($salida['rfc'] === null && $salida['razon_social'] === null && $salida['regimen'] === null && $salida['direccion'] === null) {
+        if (
+            $salida['rfc'] === null
+            && $salida['razon_social'] === null
+            && $salida['regimen'] === null
+            && $salida['direccion'] === null
+            && $salida['constancia_ruta'] === null
+        ) {
             return null;
         }
 
@@ -190,11 +217,12 @@ class ContratoPiezaDatosParte
             return null;
         }
         $banco = $this->texto($raw['banco'] ?? null, 120);
-        $clabe = preg_replace('/\D+/', '', (string) ($raw['clabe'] ?? '')) ?: null;
+        $clabe = preg_replace('/\s+/', '', (string) ($raw['clabe'] ?? '')) ?: null;
         if ($clabe !== null) {
-            $clabe = substr($clabe, 0, 18);
+            $clabe = substr($clabe, 0, 30);
         }
-        if ($banco === null && $clabe === null) {
+        $cuenta = $this->texto($raw['cuenta'] ?? null, 30);
+        if ($banco === null && $clabe === null && $cuenta === null) {
             return null;
         }
 
@@ -204,7 +232,7 @@ class ContratoPiezaDatosParte
             'banco' => $banco,
             'titular' => $this->texto($raw['titular'] ?? null, 160),
             'clabe' => $clabe,
-            'cuenta' => $this->texto($raw['cuenta'] ?? null, 30),
+            'cuenta' => $cuenta,
             'preferida' => false,
         ];
     }
