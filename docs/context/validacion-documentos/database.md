@@ -9,7 +9,7 @@ Conexión `mysql5`. Modelo `DocumentoValidado`.
 | `id` | PK |
 | `proveedor_id` | Nullable. FK `proveedores`, `nullOnDelete` |
 | `token` | Único. Va en la URL pública y en el QR |
-| `titulo` | Nombre del archivo sin extensión, o título inicial |
+| `titulo` | Nombre del archivo certificado, editable |
 | `folio` / `tipo` / `destinatario` / `lugar` | Opcionales |
 | `empresa_nombre` | Snapshot del emisor |
 | `fecha_documento` | Date nullable |

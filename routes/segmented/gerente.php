@@ -104,6 +104,7 @@ Route::prefix('proveedores')
             Route::get('/', [\App\Http\Controllers\ProveedorDocumentoValidadoController::class, 'index']);
             Route::post('/', [\App\Http\Controllers\ProveedorDocumentoValidadoController::class, 'store']);
             Route::get('/{documentoValidado}/qr', [\App\Http\Controllers\ProveedorDocumentoValidadoController::class, 'qr']);
+            Route::patch('/{documentoValidado}', [\App\Http\Controllers\ProveedorDocumentoValidadoController::class, 'update']);
             Route::delete('/{documentoValidado}', [\App\Http\Controllers\ProveedorDocumentoValidadoController::class, 'destroy']);
         });
 

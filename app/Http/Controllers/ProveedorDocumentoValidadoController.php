@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ValidacionDocumentos\StoreDocumentoValidadoRequest;
+use App\Http\Requests\ValidacionDocumentos\UpdateDocumentoValidadoRequest;
 use App\Http\Resources\ValidacionDocumentos\DocumentoValidadoResource;
 use App\Models\DocumentoValidado;
 use App\Models\Proveedor;
@@ -54,7 +55,10 @@ class ProveedorDocumentoValidadoController extends Controller
             $token = bin2hex(random_bytes(20));
         } while (DocumentoValidado::query()->where('token', $token)->exists());
 
-        $titulo = pathinfo($nombreOriginal, PATHINFO_FILENAME) ?: 'Documento certificado';
+        $titulo = trim((string) $request->validated('titulo'));
+        if ($titulo === '') {
+            $titulo = pathinfo($nombreOriginal, PATHINFO_FILENAME) ?: 'Documento certificado';
+        }
         $empresa = trim((string) ($proveedor->nombre_comercial ?: $proveedor->razon_social ?: 'Empresa'));
 
         $documento = DocumentoValidado::query()->create([
@@ -78,6 +82,28 @@ class ProveedorDocumentoValidadoController extends Controller
             new DocumentoValidadoResource($documento),
             'Certificado generado correctamente.',
             201
+        );
+    }
+
+    public function update(
+        UpdateDocumentoValidadoRequest $request,
+        Proveedor $proveedor,
+        DocumentoValidado $documentoValidado
+    ): JsonResponse {
+        if ($denied = $this->denyIfNoAccess($request, $proveedor)) {
+            return $denied;
+        }
+
+        if ((int) $documentoValidado->proveedor_id !== (int) $proveedor->id) {
+            return $this->error('El documento no pertenece a esta empresa.', null, 404);
+        }
+
+        $documentoValidado->titulo = Str::limit(trim((string) $request->validated('titulo')), 180, '');
+        $documentoValidado->save();
+
+        return $this->success(
+            new DocumentoValidadoResource($documentoValidado->fresh()),
+            'Nombre del certificado actualizado correctamente.'
         );
     }
 

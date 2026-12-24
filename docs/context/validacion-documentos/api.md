@@ -7,8 +7,9 @@ Prefijo: `proveedores/{proveedor}/documentos-validados`. Middleware: `auth:sanct
 | Método | Ruta | Acción |
 |--------|------|--------|
 | `GET` | `/` | Listado de documentos certificados de la empresa (`search`, `per_page`) |
-| `POST` | `/` | Carga PDF (`archivo`, máx. 20 MB) y crea el certificado |
+| `POST` | `/` | Carga PDF (`archivo`, máx. 20 MB) y nombre (`titulo`) del certificado |
 | `GET` | `/{documentoValidado}/qr` | PNG: QR arriba y leyenda `Certificado Gestión Plus` debajo |
+| `PATCH` | `/{documentoValidado}` | Actualiza el nombre (`titulo`) del certificado |
 | `DELETE` | `/{documentoValidado}` | Elimina el documento y su PDF |
 
 El QR apunta a `{APP_FRONTEND_URL}/public/documento/{token}`.
