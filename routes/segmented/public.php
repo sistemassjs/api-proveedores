@@ -75,6 +75,20 @@ Route::middleware(['throttle:60,1'])->group(function () {
 });
 
 /**
+ * VALIDACIÓN PÚBLICA DE DOCUMENTOS (sello / QR, sin autenticación)
+ */
+Route::middleware(['throttle:60,1'])->group(function () {
+    Route::get(
+        'public/documentos/{token}',
+        [\App\Http\Controllers\DocumentoValidadoPublicController::class, 'show']
+    );
+    Route::get(
+        'public/documentos/{token}/pdf',
+        [\App\Http\Controllers\DocumentoValidadoPublicController::class, 'pdf']
+    );
+});
+
+/**
  * PRESUPUESTOS PÚBLICOS (enlace compartido sin autenticación)
  */
 Route::middleware(['throttle:60,1'])->group(function () {

@@ -98,6 +98,16 @@ Route::prefix('proveedores')
         });
 
         /**
+         * DOCUMENTOS CERTIFICADOS / CERTIFICADO QR (validación de documentos)
+         */
+        Route::prefix('{proveedor}/documentos-validados')->middleware(['proveedor.access'])->group(function () {
+            Route::get('/', [\App\Http\Controllers\ProveedorDocumentoValidadoController::class, 'index']);
+            Route::post('/', [\App\Http\Controllers\ProveedorDocumentoValidadoController::class, 'store']);
+            Route::get('/{documentoValidado}/qr', [\App\Http\Controllers\ProveedorDocumentoValidadoController::class, 'qr']);
+            Route::delete('/{documentoValidado}', [\App\Http\Controllers\ProveedorDocumentoValidadoController::class, 'destroy']);
+        });
+
+        /**
          * PERFIL PÚBLICO DE EMPRESA (plataforma — compartir información)
          */
         Route::prefix('{proveedor}/perfil-publico')->middleware(['proveedor.access'])->group(function () {

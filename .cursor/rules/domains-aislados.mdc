@@ -1,5 +1,5 @@
 ---
-description: Dominios de negocio aislados - no mezclar catalogo, SP, presupuestos, cotizaciones y control de calidad
+description: Dominios de negocio aislados - no mezclar catalogo, SP, presupuestos, cotizaciones, control de calidad y validacion de documentos
 alwaysApply: true
 ---
 
@@ -15,6 +15,7 @@ Antes de implementar, identifica el dominio:
 4. **Cotizaciones** — cotizador publico, inbox NexProv, respuesta email/WhatsApp (`docs/context/cotizaciones/`)
 5. **Proyectos** — espacio multiempresa del encargo; invitaciones; contenedor (`docs/context/proyectos/`)
 6. **Control de calidad** — contratos bajo proyecto (API `contratos`), conceptos con cantidad, planos, especificaciones, autorización y producción (`docs/context/control-calidad/`)
+7. **Validación de documentos** — documentos certificados, certificado QR y consulta pública del PDF (`docs/context/validacion-documentos/`)
 
 Reglas:
 

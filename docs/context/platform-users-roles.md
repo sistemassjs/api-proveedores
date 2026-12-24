@@ -71,6 +71,12 @@ Letras: **T** = todo · **R** = solo consultar · **—** = sin acceso.
 |-----------|---------|------------|--------|----------|
 | Módulo SPP | T | T | — | — |
 
+### Documentos certificados
+
+| Capacidad | GERENTE | SUPERVISOR | VENTAS | AUXILIAR |
+|-----------|---------|------------|--------|----------|
+| Listar y gestionar documentos certificados | T | T | T | T |
+
 ### Catálogo de productos (aún no redefinido en esta ronda)
 
 Sigue visible solo para **GERENTE** en menú hasta nueva definición.

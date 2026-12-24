@@ -21,6 +21,7 @@ Los dominios de negocio son **aislados**. Este archivo lista solo lo que existe 
 | Proyectos → Control de calidad / contratos | **Sí (contenedor)** | Contrato exige `proyecto_id`. Solo existen dentro del proyecto. Ver [proyectos/](./proyectos/) |
 | Proyectos → Presupuestos / SPP | **No (v1)** | Apartados UI previstos; sin FK ni conversión |
 | Proyectos → Plataforma | **Sí** | `proveedores` (creador + invitados), `users`, notificaciones app `gestion` |
+| Validación de documentos → Presupuestos / Cotizaciones / SP / Catálogo / Proyectos / Control de calidad | **No** | Sello propio. Sin FK a esos dominios. `proveedor_id` opcional solo como empresa de plataforma |
 
 ## Puente Catálogo → Presupuestos (v1)
 

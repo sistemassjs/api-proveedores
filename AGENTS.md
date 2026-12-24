@@ -14,6 +14,7 @@ Empezar por: [`docs/context/README.md`](docs/context/README.md)
 | Cotizaciones (cotizador NexProv) | `docs/context/cotizaciones/` |
 | Proyectos (espacio / invitaciones) | `docs/context/proyectos/` |
 | Control de calidad (contratos y producción bajo proyecto: cantidad, planos, pieza terminada) | `docs/context/control-calidad/` |
+| Validación de documentos (sello público) | `docs/context/validacion-documentos/` |
 
 - Plataforma (auth, proveedor_id, ApiResponse): `docs/context/platform-shared.md`
 - Apps cliente / acceso por usuario (GestionPlus / NexProv): `docs/context/platform-client-apps.md`
